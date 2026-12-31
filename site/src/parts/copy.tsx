@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { copyText } from '../copy-text.ts'
 import { Icon } from './icon.tsx'
@@ -7,12 +7,14 @@ interface CopyProps {
   readonly text: string
   readonly command?: boolean
   readonly link?: boolean
+  readonly children?: ReactNode
 }
 
 export const Copy = ({
   text,
   command = false,
   link = false,
+  children,
 }: CopyProps): ReactElement => {
   const [status, setStatus] = useState('')
   const label = link
@@ -55,8 +57,15 @@ export const Copy = ({
       <span role="status" className="copy-status">
         {status}
       </span>
+      {children}
     </button>
   )
 }
 
-export const Install = (): ReactElement => <Copy text="npm i botijo" command />
+export const Install = ({
+  children,
+}: Pick<CopyProps, 'children'>): ReactElement => (
+  <Copy text="npm i botijo" command>
+    {children}
+  </Copy>
+)

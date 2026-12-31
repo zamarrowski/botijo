@@ -6,6 +6,7 @@ import { Moving } from '../parts/bot.tsx'
 import { Install } from '../parts/copy.tsx'
 import { FRAMEWORKS, Framework } from '../parts/framework.tsx'
 import { Icon } from '../parts/icon.tsx'
+import { Weight } from '../parts/weight.tsx'
 import { Wordmark } from '../parts/wordmark.tsx'
 
 const useWave = (): number => {
@@ -68,17 +69,17 @@ export const Hero = ({ onSelect }: HeroProps): ReactElement => {
             <a href="#make" className="primary">
               Make a botijo <Icon name="arrow" />
             </a>
-            <Install />
+            <Install>
+              <Weight />
+            </Install>
+            <span className="sr-only">
+              Only 24 kB: the React component, minified and Brotli-compressed.
+            </span>
             <AgentPrompt />
           </div>
         </div>
       </div>
       <div className="hero-foot">
-        <ul className="facts">
-          <li title="React component, minified and Brotli-compressed">24 kB</li>
-          <li>Zero dependencies</li>
-          <li>MIT</li>
-        </ul>
         <a className="scroll-cue" href={moving && !wave ? '#drop' : '#names'}>
           {moving && !wave ? 'Scroll to play' : 'Meet the botijos'}
           <Icon name="down" size={17} />

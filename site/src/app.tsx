@@ -12,6 +12,7 @@ import { Maker } from './sections/maker.tsx'
 import { Names } from './sections/names.tsx'
 import { Nav } from './sections/nav.tsx'
 import { Sculptor } from './sections/sculptor.tsx'
+import { Staff } from './sections/staff.tsx'
 import { Start } from './sections/start.tsx'
 import { States } from './sections/states.tsx'
 import { Uses } from './sections/uses.tsx'
@@ -56,6 +57,7 @@ export const App = (): ReactElement => {
           <Voice name={name} />
           <Link name={name} />
           <Start framework={framework} />
+          <Staff />
         </OneByOne>
       </main>
       <Suspense>

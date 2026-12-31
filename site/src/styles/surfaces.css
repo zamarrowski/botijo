@@ -40,12 +40,18 @@ main {
   --hem: var(--petals);
 }
 
+.staff,
+footer {
+  --tint: light-dark(#a3ead0, #16463b);
+}
+
 /* Their edges hang over the sections next to them. */
 .names,
 .maker,
 .uses,
 .voice,
 .finishes,
+.staff,
 footer {
   position: relative;
   z-index: 1;
@@ -58,6 +64,7 @@ footer {
 .names::before,
 .maker::before,
 .voice::before,
+.staff::before,
 .names::after,
 .maker::after,
 .uses::after,
@@ -81,6 +88,7 @@ footer::before {
 .uses::after,
 .voice::after,
 .finishes::after,
+.staff::before,
 footer::before {
   inset-block: calc(100% - 2px) auto;
   height: var(--ridge);
@@ -93,7 +101,8 @@ footer::before {
   height: calc(var(--ridge) * 0.74);
 }
 
-.uses::after {
+.uses::after,
+.staff::before {
   transform: scaleY(-1);
 }
 
@@ -109,13 +118,29 @@ footer::before {
   padding-bottom: calc(var(--ridge) + clamp(40px, 4.5vw, 80px));
 }
 
+/* What is above hangs over these two. They start with a bit of its colour, or
+   a line would show whenever the edge falls between two pixels. */
+.staff {
+  background: linear-gradient(var(--paper) 2px, var(--tint) 0);
+}
+
 footer {
+  margin-top: -2px;
   padding-top: var(--ridge);
+  background: linear-gradient(var(--tint) 2px, var(--faint) 0);
+}
+
+.staff::before {
+  --tint: var(--paper);
+  --hem: var(--wave);
 }
 
 footer::before {
-  --tint: var(--paper);
   --hem: var(--heart);
+}
+
+.staff::before,
+footer::before {
   top: -2px;
 }
 

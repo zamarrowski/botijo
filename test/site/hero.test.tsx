@@ -394,6 +394,20 @@ const gaze = (): number => {
   return Number(eye.getAttribute('d')!.match(/-?[\d.]+/)![0])
 }
 
+test('Should say what the package weighs without renaming the command', () => {
+  render(true)
+
+  const command = host.querySelector('.calls .install')!
+
+  expect(command.querySelector('.weight')).not.toBeNull()
+  expect(command.getAttribute('aria-label')).toBe(
+    'Copy npm command, npm i botijo',
+  )
+  expect(command.nextElementSibling!.textContent).toBe(
+    'Only 24 kB: the React component, minified and Brotli-compressed.',
+  )
+})
+
 test('Should let the eyes follow a pointer and then relax even without a visibility observer', () => {
   vi.useFakeTimers()
   vi.stubGlobal('IntersectionObserver', undefined)

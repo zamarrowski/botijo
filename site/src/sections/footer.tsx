@@ -32,8 +32,7 @@ export const Footer = (): ReactElement => {
         </a>
         <div className="project">
           <p>
-            MIT licensed. Made by{' '}
-            <a href="https://x.com/zamarrowski">@zamarrowski</a>.
+            Made by <a href="https://x.com/zamarrowski">@zamarrowski</a>.
           </p>
           <p className="resources">
             <a href="./about/">About</a>
@@ -44,7 +43,6 @@ export const Footer = (): ReactElement => {
         <p className="resources">
           <a href="./docs/">Docs</a>
           <a href={REPO}>GitHub</a>
-          <a href={`${REPO}/blob/main/LICENSE`}>MIT</a>
           <a href={`${REPO}/blob/main/CHANGELOG.md`}>Changelog</a>
         </p>
       </div>

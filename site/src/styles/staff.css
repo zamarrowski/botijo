@@ -1,0 +1,172 @@
+.staff {
+  --pass: clamp(148px, 18.6vw, 286px);
+  --drop: calc(var(--ridge) + clamp(64px, 7.6vw, 128px));
+  overflow: clip;
+  padding-block: 0 clamp(36px, 4vw, 64px);
+}
+
+.staff h2 + p {
+  color: inherit;
+}
+
+.hall {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(28px, 5vw, 96px);
+  align-items: center;
+}
+
+.hall > div {
+  padding-top: calc(var(--ridge) + 24px);
+}
+
+.hall > ul {
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  gap: clamp(20px, 3.6vw, 60px);
+}
+
+.pass {
+  position: relative;
+  width: var(--pass);
+  padding-top: var(--drop);
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+
+.pass + .pass {
+  --drop: calc(var(--ridge) + clamp(92px, 10.6vw, 176px));
+}
+
+.at-plain-concepts {
+  --strap: #2f69ff;
+  --wall: light-dark(#dfe8ff, #1b2a58);
+}
+
+.at-reveni {
+  --strap: light-dark(#17603a, #3fa86c);
+  --wall: light-dark(#dcf5dc, #15381f);
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--pass) * 0.085);
+  padding: calc(var(--pass) * 0.17) calc(var(--pass) * 0.085)
+    calc(var(--pass) * 0.05);
+  border-radius: calc(var(--pass) * 0.105);
+  background: light-dark(#fff, #202024);
+  box-shadow: 0 calc(var(--pass) * 0.03) calc(var(--pass) * 0.1) #17171914;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+:root[data-paused] .card {
+  cursor: auto;
+}
+
+/* Longer than it looks: the section cuts it at the top. */
+.strap {
+  position: absolute;
+  bottom: calc(100% - var(--pass) * 0.105);
+  left: 50%;
+  width: calc(var(--pass) * 0.4);
+  translate: -50% 0;
+  overflow: visible;
+  fill: var(--strap);
+  pointer-events: none;
+}
+
+.strap path:first-child {
+  fill: color-mix(in oklab, var(--strap) 76%, #000);
+}
+
+.strap rect {
+  fill: light-dark(#c9c9d1, #a3a3ad);
+}
+
+.strap path:nth-child(3) {
+  fill: none;
+  stroke: light-dark(#a7a7b1, #86868f);
+  stroke-width: 5.5;
+}
+
+.slot {
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--pass) * 0.055);
+  left: 50%;
+  width: 25%;
+  height: calc(var(--pass) * 0.045);
+  border-radius: 99px;
+  background: var(--tint);
+  translate: -50% 0;
+}
+
+.employer {
+  width: 50%;
+}
+
+/* Plain Concepts keeps its blue. The rest is one ink on light and another on dark. */
+.plain-concepts {
+  fill: light-dark(#0d0e0f, #f2f3f7);
+}
+
+.plain-concepts .symbol {
+  fill: #2f69ff;
+}
+
+.reveni {
+  margin-block: calc(var(--pass) * 0.029);
+  fill: light-dark(#042503, #f0fbee);
+}
+
+.photo {
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: calc(var(--pass) * 0.07);
+  background: var(--wall);
+}
+
+/* From the shoulders up. */
+.photo .bot {
+  width: 118%;
+  height: 118%;
+  margin: 7% -9% 0;
+}
+
+.signature {
+  width: 62%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 760px) {
+  .hall {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .hall > ul {
+    justify-content: space-evenly;
+    gap: 14px;
+  }
+
+  /* The passes hang from the top. */
+  .hall > div {
+    order: 1;
+    padding-top: 40px;
+  }
+}

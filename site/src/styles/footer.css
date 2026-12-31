@@ -1,6 +1,5 @@
 footer {
   overflow: clip;
-  background: var(--faint);
   font-size: 17px;
   color: var(--dim);
 }
