@@ -13,6 +13,11 @@ moves the middle number.
   brings botijos to terminals, to native apps made with gpui, egui or iced, and to
   anything else that can show pixels or SVG. Its crates have versions of their own.
 
+### Fixed
+
+- A bot made of `crochet` that had rolled, such as a hexagon that is `working`, no
+  longer comes unstitched while it spins.
+
 ## 0.4.0 (2026-12-31)
 
 ### Changed

@@ -160,6 +160,12 @@ const FILM_SPARE: f64 = 3.0;
 /// How far a film turns the stitches, at most.
 const SWAY: f64 = 0.7;
 
+/// How far to the side a bot looks, also when it has its back to us. The rest of
+/// a turn goes around its body, or one that has rolled would go head over heels.
+fn aside_of(yaw: f64) -> f64 {
+    if yaw.abs() > QUARTER { yaw.sin().asin() } else { yaw }
+}
+
 /// The rounds that a body needs out of sight to tip over that much.
 fn spare_for(nod: f64) -> f64 {
     1.0 + nod.max(0.0).ceil()
@@ -249,11 +255,15 @@ impl Weave {
     pub(crate) fn of(rig: &Rig, pose: &Pose, take: Take) -> Self {
         let Pose { roll, yaw, pitch, melt, sag, .. } = *pose;
         let sway = yaw.sin() * PACE;
-        let spin = if take == Take::Film { sway } else { yaw - yaw.sin() + sway };
+        let aside = aside_of(yaw);
+        let (spin, around) = match take {
+            Take::Film => (sway, 0.0),
+            _ => (aside - yaw.sin() + sway, yaw - aside),
+        };
         let rise = ABOVE - pitch.sin();
         let in_rounds = rig.figure.mold.room / HEIGHT / scale_of(rig.small);
         // The face stays upright, however much the body rolls under it.
-        let turn = spin * roll.cos() + rise * roll.sin();
+        let turn = around + spin * roll.cos() + rise * roll.sin();
         let tip = (rise * roll.cos() - spin * roll.sin()) * in_rounds;
         // Rounds that share their stitches never tip over, but get in each
         // other's way, so that nothing shows between them.
@@ -447,15 +457,22 @@ mod tests {
         pose.melt = 0.3;
     }
 
+    /// Turns its back after it has rolled.
+    fn spin(pose: &mut Pose) {
+        pose.roll = 2.1;
+        pose.yaw = 2.6;
+    }
+
     /// All these numbers come from the web.
     #[test]
     fn should_knit_a_body_that_moves_as_the_web_does() {
         assert_eq!(
-            [knit_of(64.0, |_| {}), knit_of(64.0, turn), knit_of(64.0, roll)],
+            [|_: &mut Pose| {}, turn, roll, spin].map(|change| knit_of(64.0, change)),
             [
                 (318, 318, [[285.0, -150.0], [125.0, 185.0], [336.0, -27.0]]),
                 (354, 354, [[-336.0, 151.0], [-16.0, -443.0], [-147.0, 102.0]]),
                 (346, 346, [[-394.0, 81.0], [-352.0, 264.0], [-65.0, -298.0]]),
+                (324, 324, [[343.0, -231.0], [292.0, 150.0], [-289.0, 286.0]]),
             ]
         );
     }
@@ -463,11 +480,12 @@ mod tests {
     #[test]
     fn should_knit_a_small_body_with_larger_stitches_and_no_fibres() {
         assert_eq!(
-            [knit_of(32.0, |_| {}), knit_of(32.0, turn), knit_of(32.0, roll)],
+            [|_: &mut Pose| {}, turn, roll, spin].map(|change| knit_of(32.0, change)),
             [
                 (180, 0, [[-72.0, -340.0], [-351.0, 78.0], [-70.0, 255.0]]),
                 (198, 0, [[235.0, -342.0], [-19.0, 61.0], [-179.0, 448.0]]),
                 (162, 0, [[-282.0, 152.0], [-86.0, 311.0], [-36.0, -285.0]]),
+                (186, 0, [[164.0, -293.0], [-359.0, 74.0], [-178.0, 439.0]]),
             ]
         );
     }

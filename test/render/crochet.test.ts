@@ -92,6 +92,19 @@ test.each([
   }
 })
 
+test.each(['hexagon', 'squircle', 'star', 'heart'] as const)(
+  'Should not come unstitched if a %s turns around after it has rolled',
+  (shape) => {
+    for (const roll of [1, 2, 4]) {
+      for (const yaw of [2.4, Math.PI, 4, 5.5]) {
+        const { share } = holesIn({ finish: 'crochet', shape }, { roll, yaw })
+
+        expect(share, `${roll}, ${yaw}`).toBeLessThan(0.2)
+      }
+    }
+  },
+)
+
 /** Where each strand of a ball begins, in the coordinates of its body. */
 const strandsIn = (pose: Partial<Pose>): Spot[] => {
   const path = String(frameOf(BALL, pose).strand!.d)

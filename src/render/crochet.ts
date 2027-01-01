@@ -250,15 +250,25 @@ interface Knit {
 /** The last stitches of each body. They only change when it turns. */
 const knits = /* @__PURE__ */ new WeakMap<Figure, Knit>()
 
+/**
+ * How far to the side a bot looks, also when it has its back to us. The rest of
+ * a turn goes around its body, or one that has rolled would go head over heels.
+ */
+const asideOf = (yaw: number): number => {
+  return Math.abs(yaw) > QUARTER ? Math.asin(Math.sin(yaw)) : yaw
+}
+
 /** How the stitches go around, turned and tipped along with the face. */
 export const yarnFrame = (rig: Rig, pose: Pose): Frame => {
   const { figure, small, still, film, slack = 0 } = rig
   const { roll, yaw, pitch, melt, sag } = pose
   const sway = Math.sin(yaw) * PACE
-  const spin = film ? sway : yaw - Math.sin(yaw) + sway
+  const aside = film ? Math.sin(yaw) : asideOf(yaw)
+  const around = film ? 0 : yaw - aside
+  const spin = aside - Math.sin(yaw) + sway
   const rise = ABOVE - Math.sin(pitch)
   // The face stays upright, however much the body rolls under it.
-  const turn = spin * Math.cos(roll) + rise * Math.sin(roll)
+  const turn = around + spin * Math.cos(roll) + rise * Math.sin(roll)
   const tip = rise * Math.cos(roll) - spin * Math.sin(roll)
   const least = Math.max(slack / figure.size, FINEST)
   const key = [turn, tip, melt, sag]
