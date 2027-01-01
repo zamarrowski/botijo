@@ -237,8 +237,8 @@ impl Options {
         self
     }
 
-    /// Whether to look at the pointer wherever it goes. See
-    /// [`Bot::point`](crate::Bot::point).
+    /// Whether to look at the pointer wherever it goes. Tell it where that is
+    /// with [`Bot::set_pointer`](crate::Bot::set_pointer).
     pub fn follow(mut self, follow: bool) -> Self {
         self.follow = follow;
         self

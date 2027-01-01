@@ -1,8 +1,11 @@
 pub(crate) mod badge;
 pub(crate) mod body;
+pub(crate) mod crochet;
 pub(crate) mod eyes;
+pub(crate) mod fabric;
 pub(crate) mod finishes;
 pub(crate) mod fur;
+pub(crate) mod fuzz;
 pub(crate) mod glyphs;
 pub(crate) mod rig;
 pub(crate) mod shadow;

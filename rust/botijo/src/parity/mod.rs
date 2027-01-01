@@ -1,6 +1,7 @@
 //! The Rust version and the web one have to draw the same bots.
 
 mod fixtures;
+mod svgs;
 
 use fixtures::{assert_alike, fixtures};
 use serde_json::{Value, json};

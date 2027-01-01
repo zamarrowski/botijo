@@ -1,10 +1,14 @@
-use super::nodes::{Attrs, Frame, Value, attrs, print, translate};
+use super::{
+    fabric::fabric_frame,
+    nodes::{Attrs, Frame, Value, attrs, print, translate, value_in},
+};
 use crate::{
-    core::geometry::{Point, blob, clamp, round},
+    core::geometry::{Point, clamp, round},
     drawing::{Drawing, glow_of},
     render::{
         badge::badge_opacity,
         body::Body,
+        crochet::Take,
         eyes::{Ellipse, Face, Ink},
         shadow::shadow_of,
         shine::Soft,
@@ -12,24 +16,12 @@ use crate::{
     },
 };
 
-/// Draws an outline, as text or as anything else, and how to close it.
-pub(crate) type Pen = fn(&[Point], &str) -> Value;
-
-/// Writes an outline as a path.
-pub(crate) fn ink(outline: &[Point], close: &str) -> Value {
-    blob(outline, close).into()
-}
-
-/// Keeps an outline as it is, to work out how it moves.
-pub(crate) fn keep(outline: &[Point], _: &str) -> Value {
-    Value::Outline(outline.to_vec())
-}
-
 const SPOT: f64 = 2.0;
 const CROWDED: f64 = 12.0;
 const SWEEP: f64 = 184.0;
 
-fn tones_frame(tones: &Tones, frame: &mut Frame) {
+/// The colours that each of the lights of a body has.
+pub(super) fn tones_frame(tones: &Tones, frame: &mut Frame) {
     let parts = [
         ("lit", tones.lit),
         ("base", tones.base),
@@ -40,7 +32,7 @@ fn tones_frame(tones: &Tones, frame: &mut Frame) {
     ];
 
     for (part, tone) in parts {
-        frame.put(part, attrs!["stop-color" => tone.to_string()]);
+        frame.put(part, attrs!["stop-color" => tone]);
     }
 }
 
@@ -53,15 +45,13 @@ fn dot(Ellipse { cx: x, cy: y, rx, ry }: &Ellipse) -> String {
     format!("M{x} {y}a{rx} {ry} 0 1 0 {far} 0a{rx} {ry} 0 1 0 {back} 0")
 }
 
-fn eyes_frame(face: &Face, pen: Pen, frame: &mut Frame) {
+fn eyes_frame(face: &Face, frame: &mut Frame) {
     let fill = match face.ink {
-        Ink::Color(ink) => ink.to_string(),
-        Ink::Text => "currentColor".to_owned(),
+        Ink::Color(ink) => Value::from(ink),
+        Ink::Text => "currentColor".into(),
     };
     let eye = |outline: &[Point]| -> Attrs {
-        let path = if outline.is_empty() { Value::from("") } else { pen(outline, "Z") };
-
-        vec![("d", path), ("fill", fill.as_str().into())]
+        vec![("d", Value::Outline(outline.into(), "Z")), ("fill", fill.clone())]
     };
 
     frame.put("eyeL", eye(&face.eyes[0]));
@@ -69,11 +59,11 @@ fn eyes_frame(face: &Face, pen: Pen, frame: &mut Frame) {
     frame.put("sparks", attrs!["d" => face.glints.iter().map(dot).collect::<String>()]);
 }
 
-fn polish_frame(body: &Body, room: f64, gleam: f64, pen: Pen, frame: &mut Frame) {
+fn polish_frame(body: &Body, room: f64, gleam: f64, frame: &mut Frame) {
     let soft = Soft::of(body);
     let [x, y] = soft.spot();
 
-    frame.put("streak", vec![("d", pen(&soft.streak(), "Z"))]);
+    frame.put("streak", [("d", Value::Outline(soft.streak(), "Z"))]);
     frame.put(
         "spot",
         attrs![
@@ -92,7 +82,7 @@ fn polish_frame(body: &Body, room: f64, gleam: f64, pen: Pen, frame: &mut Frame)
 }
 
 /// Works out every attribute that changes while a bot moves.
-pub(crate) fn paint_frame(drawing: &Drawing, pen: Pen) -> Frame {
+fn paint_frame(drawing: &Drawing, take: Take) -> Frame {
     let Drawing { rig, pose, moment, .. } = drawing;
     let recipe = rig.finish.recipe();
     let body = drawing.body();
@@ -100,9 +90,15 @@ pub(crate) fn paint_frame(drawing: &Drawing, pen: Pen) -> Frame {
     let mut frame = Frame::default();
 
     tones_frame(&rig.tones, &mut frame);
-    frame.put("skin", vec![("d", pen(&body.outline, "Z"))]);
+
+    if recipe.fabric {
+        fabric_frame(drawing, &body, take, &mut frame);
+    } else {
+        frame.put("skin", [("d", Value::Outline(body.outline.into(), "Z"))]);
+    }
+
     frame.put("bot", attrs!["transform" => translate([pose.x, pose.y + pose.float])]);
-    eyes_frame(&face, pen, &mut frame);
+    eyes_frame(&face, &mut frame);
 
     if rig.shadow {
         let shadow = shadow_of(rig, pose);
@@ -134,10 +130,29 @@ pub(crate) fn paint_frame(drawing: &Drawing, pen: Pen) -> Frame {
     }
 
     if recipe.polish > 0.0 {
-        let room = rig.figure.mold.room * pose.puff;
-
-        polish_frame(&body, room, moment.gleam, pen, &mut frame);
+        polish_frame(&body, rig.figure.mold.room * pose.puff, moment.gleam, &mut frame);
     }
 
     frame
+}
+
+/// The frame of a picture of its own. A light that is off is not in it.
+pub(crate) fn still_frame(drawing: &Drawing) -> Frame {
+    let mut frame = paint_frame(drawing, Take::Still);
+
+    for part in ["light", "gleam"] {
+        let light = frame.get(part).and_then(|attrs| value_in(attrs, "fill-opacity"));
+
+        if light == Some(&Value::Number(0.0)) {
+            frame.remove(part);
+        }
+    }
+
+    frame
+}
+
+/// One of the frames of a film. They all have the same parts, whatever can be
+/// seen of each one, and their outlines tell how a body moves.
+pub(crate) fn film_frame(drawing: &Drawing) -> Frame {
+    paint_frame(drawing, Take::Film)
 }

@@ -55,4 +55,5 @@ pub use crate::{
         shadow::Shadow,
         tones::Tones,
     },
+    svg::document::{data_uri, render},
 };
