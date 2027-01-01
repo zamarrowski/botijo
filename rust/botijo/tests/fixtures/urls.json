@@ -1,0 +1,10 @@
+[
+{"query":"/ada","options":{"name":"ada","shadow":false,"animate":false},"url":"https://bots.example/bot/ada"},
+{"query":"/","options":{"name":"","shadow":false,"animate":false},"url":"https://bots.example/bot/.svg"},
+{"query":"/botijo/ada.svg?state=thinking&finish=plush&size=128","options":{"name":"ada","state":"thinking","finish":"plush","shadow":false,"size":128,"animate":false},"url":"https://bots.example/bot/ada?state=thinking&finish=plush&size=128"},
+{"query":"/Ada%20Lovelace?color=mint,%23ff7f32&shadow","options":{"name":"Ada Lovelace","color":["mint","#ff7f32"],"shadow":true,"animate":false},"url":"https://bots.example/bot/Ada%20Lovelace?color=mint,ff7f32&shadow"},
+{"query":"/%F0%9F%A4%96?color=3b6cff&eyes=big&badge=warning&badgeCorner=top-left","options":{"name":"🤖","color":"#3b6cff","eyes":"big","badge":"warning","badgeCorner":"top-left","shadow":false,"animate":false},"url":"https://bots.example/bot/%F0%9F%A4%96?color=3b6cff&eyes=big&badge=warning&badgeCorner=top-left"},
+{"query":"/x.svg.svg?state=nope&size=-3&speed=abc&animate=false","options":{"name":"x.svg","state":"nope","shadow":false,"size":1,"animate":false},"url":"https://bots.example/bot/x.svg.svg?state=nope&size=1"},
+{"query":"/a%E0%A4%A?color=fa0,,teal&badgeColor=123&level=7&lookAt=12,-3.5&label=Hi","options":{"name":"a%E0%A4%A","color":["#fa0","teal"],"badgeColor":"#123","shadow":false,"animate":false,"lookAt":{"x":12,"y":-3.5},"level":1,"label":"Hi"},"url":"https://bots.example/bot/a%25E0%25A4%25A?color=fa0,teal&badgeColor=123&level=1&lookAt=12,-3.5&label=Hi"},
+{"query":"/ada?animate=yes&speed=1e9&size=99999&shadow=off&lookAt=4&label=%3Cb%3E","options":{"name":"ada","shadow":false,"size":4096,"animate":true,"speed":100,"label":"<b>"},"url":"https://bots.example/bot/ada?size=4096&animate&speed=100&label=%3Cb%3E"}
+]

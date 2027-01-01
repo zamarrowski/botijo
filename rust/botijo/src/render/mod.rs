@@ -1,0 +1,11 @@
+pub(crate) mod badge;
+pub(crate) mod body;
+pub(crate) mod eyes;
+pub(crate) mod finishes;
+pub(crate) mod fur;
+pub(crate) mod glyphs;
+pub(crate) mod rig;
+pub(crate) mod shadow;
+pub(crate) mod shine;
+pub(crate) mod tones;
+pub(crate) mod view_box;
