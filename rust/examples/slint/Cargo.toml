@@ -1,0 +1,15 @@
+[package]
+name = "botijo-slint"
+description = "A botijo in a window made with Slint"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+publish = false
+
+# It has a workspace of its own, so that nobody builds Slint without asking for it.
+[workspace]
+
+[dependencies]
+botijo = { path = "../../botijo" }
+slint = "1.19.1"

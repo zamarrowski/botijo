@@ -1,0 +1,20 @@
+[package]
+name = "botijo-bevy"
+description = "Botijos in an app made with Bevy"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT"
+publish = false
+
+# It has a workspace of its own, so that nobody builds Bevy without asking for it.
+[workspace]
+
+[dependencies]
+botijo = { path = "../../botijo" }
+
+# Only what it takes to show pictures in a window.
+[dependencies.bevy]
+version = "0.20.1"
+default-features = false
+features = ["bevy_winit", "std", "ui_bevy_render", "wayland", "x11"]

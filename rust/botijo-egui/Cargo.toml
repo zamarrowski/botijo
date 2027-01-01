@@ -14,5 +14,8 @@ readme = "README.md"
 botijo = { workspace = true }
 egui = { version = "0.38.1", default-features = false }
 
+[dev-dependencies]
+eframe = "0.38.1"
+
 [lints]
 workspace = true

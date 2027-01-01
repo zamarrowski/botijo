@@ -12,6 +12,8 @@ publish = false
 
 [dependencies]
 botijo = { workspace = true }
+softbuffer = "0.4.8"
+winit = "0.30.13"
 
 [lints]
 workspace = true

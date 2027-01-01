@@ -10,9 +10,23 @@ repository.workspace = true
 homepage.workspace = true
 readme = "README.md"
 
+[features]
+default = ["wgpu"]
+# Lets bots ask the renderer of iced how many pixels the screen has. Without it,
+# and with the software renderer, tell them with `scale_factor`.
+wgpu = ["dep:iced_wgpu", "iced_renderer/wgpu-bare"]
+
+# The parts of iced that a widget needs. All of it would bring a window system
+# too, and that is for the app to choose.
 [dependencies]
 botijo = { workspace = true }
-iced = { version = "0.14.0", default-features = false, features = ["advanced", "image-without-codecs"] }
+iced_core = "0.14.0"
+iced_renderer = { version = "0.14.0", features = ["image"] }
+iced_runtime = "0.14.0"
+iced_wgpu = { version = "0.14.0", default-features = false, optional = true }
+
+[dev-dependencies]
+iced = { version = "0.14.0", features = ["advanced"] }
 
 [lints]
 workspace = true
