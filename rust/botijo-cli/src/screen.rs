@@ -1,7 +1,4 @@
-use std::{
-    io::{self, IsTerminal},
-    time::Duration,
-};
+use std::time::Duration;
 
 use botijo::terminal::{Colors, Profile};
 use botijo_ratatui::{Botijo, ask_terminal};
@@ -27,9 +24,9 @@ impl Screen {
         Clock::new(self.fps.unwrap_or(FRAMES_A_SECOND))
     }
 
-    /// What the terminal can show, with what somebody has said about it on top.
-    pub(crate) fn profile(&self) -> Profile {
-        let is_terminal = io::stdout().is_terminal() || io::stderr().is_terminal();
+    /// What the terminal can show, with what somebody has said about it on top. Or
+    /// what a file can have, if the bot does not go to a terminal.
+    pub(crate) fn profile(&self, is_terminal: bool) -> Profile {
         let mut profile = if is_terminal { ask_terminal(PATIENCE) } else { Profile::from_env() };
 
         // Files are read in all kinds of places.

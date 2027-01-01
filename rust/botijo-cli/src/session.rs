@@ -16,7 +16,7 @@ use ratatui::{
         event::{self, DisableMouseCapture, EnableMouseCapture, Event},
         execute, queue,
         terminal::{
-            BeginSynchronizedUpdate, EndSynchronizedUpdate, EnterAlternateScreen,
+            BeginSynchronizedUpdate, Clear, ClearType, EndSynchronizedUpdate, EnterAlternateScreen,
             LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
         },
     },
@@ -24,6 +24,8 @@ use ratatui::{
 
 /// A whole frame fits, so that it goes out in one piece.
 const FRAME_BYTES: usize = 64 * 1024;
+/// A row below all the others. Terminals stay in the last one.
+const BOTTOM: u16 = 9999;
 
 /// The terminal while a bot lives in it. It goes back to how it was when this is
 /// dropped, and also on a panic.
@@ -42,7 +44,14 @@ fn restore() {
     let _ = execute!(output, EndSynchronizedUpdate, DisableMouseCapture, Show);
 
     if IS_FULL.swap(false, Ordering::Relaxed) {
-        let _ = execute!(output, LeaveAlternateScreen);
+        // GNU screen has no other one unless somebody asks for it. There, what
+        // comes next goes below what it shows.
+        let _ = execute!(
+            output,
+            MoveTo(0, BOTTOM),
+            Clear(ClearType::CurrentLine),
+            LeaveAlternateScreen
+        );
     }
 
     let _ = disable_raw_mode();
@@ -106,7 +115,7 @@ impl Session {
     /// Takes the whole terminal.
     pub(crate) fn full() -> io::Result<Self> {
         IS_FULL.store(true, Ordering::Relaxed);
-        execute!(stdout(), EnterAlternateScreen)?;
+        execute!(stdout(), EnterAlternateScreen, Clear(ClearType::All))?;
 
         Self::new(Viewport::Fullscreen)
     }

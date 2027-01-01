@@ -110,15 +110,11 @@ mod running {
     }
 
     #[test]
-    fn should_be_quiet_unless_something_fails() {
-        let script = |code: u8| format!("echo out; echo err >&2; exit {code}");
+    fn should_not_keep_what_goes_to_a_file() {
+        let output = run(&["run", "--quiet", "--", "sh", "-c", "echo out; echo err >&2"]);
 
-        for (code, expected) in [(0, ""), (7, "out\nerr\n")] {
-            let output = run(&["run", "--quiet", "--", "sh", "-c", &script(code)]);
-
-            assert_eq!(output.status.code(), Some(code.into()));
-            assert_eq!(said(&output.stdout), expected);
-        }
+        assert_eq!(output.status.code(), Some(0));
+        assert_eq!((said(&output.stdout), said(&output.stderr)), ("out\n".into(), "err\n".into()));
     }
 
     #[test]

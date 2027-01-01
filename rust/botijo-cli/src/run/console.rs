@@ -11,7 +11,7 @@ use rustix::{
 };
 
 /// The size of a terminal that does not say it.
-pub(super) const UNKNOWN: Winsize = Winsize { ws_row: 0, ws_col: 0, ws_xpixel: 0, ws_ypixel: 0 };
+const UNKNOWN: Winsize = Winsize { ws_row: 0, ws_col: 0, ws_xpixel: 0, ws_ypixel: 0 };
 
 /// The terminal that somebody is looking at.
 #[derive(Debug)]

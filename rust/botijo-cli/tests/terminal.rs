@@ -23,6 +23,7 @@ use rustix::{
     termios::{Termios, Winsize, tcgetattr, tcsetwinsize},
 };
 
+const BOTIJO: &str = env!("CARGO_BIN_EXE_botijo");
 /// What the terminal says of itself: its name, the pixels of its cells and, at
 /// last, what every terminal does.
 const SELF: &str = "\x1bP>|ghostty 1.3.1\x1b\\\x1b[6;20;10t\x1b[?62;22c";
@@ -84,6 +85,16 @@ fn listen(mut screen: File, said: &Mutex<String>, is_closed: &AtomicBool) {
 
 impl Terminal {
     fn with(args: &[&str]) -> Self {
+        Self::after("", &[&[BOTIJO], args].concat())
+    }
+
+    /// Runs a script of the shell, where `$botijo` is the program.
+    fn shell(script: &str) -> Self {
+        Self::after("", &["sh", "-c", script])
+    }
+
+    /// A terminal where somebody has typed something before the program starts.
+    fn after(typed: &str, program: &[&str]) -> Self {
         let screen = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).expect("there are terminals");
 
         fcntl_setfd(&screen, FdFlags::CLOEXEC).expect("it is open");
@@ -97,18 +108,23 @@ impl Terminal {
         let end = || open(&name, flags, Mode::empty()).expect("it is ours");
         let before = tcgetattr(&screen).expect("it is a terminal");
         // The program has to be the one that somebody is using in there.
-        let child = Command::new("setsid")
-            .args(["--ctty", env!("CARGO_BIN_EXE_botijo")])
-            .args(args)
+        let mut keyboard = File::from(screen);
+        let mut command = Command::new("setsid");
+
+        command
+            .arg("--ctty")
+            .args(program)
+            .env("botijo", BOTIJO)
             .env("TERM", "xterm-256color")
             .env_remove("NO_COLOR")
             .env_remove("TMUX")
+            .env_remove("STY")
             .stdin(end())
             .stdout(end())
-            .stderr(end())
-            .spawn()
-            .expect("the program starts");
-        let keyboard = File::from(screen);
+            .stderr(end());
+        keyboard.write_all(typed.as_bytes()).expect("it is open");
+
+        let child = command.spawn().expect("the program starts");
         let said = Arc::new(Mutex::new(String::new()));
         let screen = keyboard.try_clone().expect("it is open");
         let is_closed = Arc::new(AtomicBool::new(false));
@@ -185,6 +201,11 @@ impl Terminal {
     }
 }
 
+/// What was said, in lines that end as in a file.
+fn text_of(said: &str) -> String {
+    said.replace('\r', "")
+}
+
 /// Whether something that is turned on is off again at the end.
 fn is_undone(said: &str, on: &str, off: &str) -> bool {
     said.rfind(off) > said.rfind(on)
@@ -256,6 +277,30 @@ fn should_show_real_pixels_if_asked_to() {
 }
 
 #[test]
+fn should_not_write_colors_in_a_file() {
+    let script = "file=$(mktemp); $botijo ada > $file; od -c $file; rm $file";
+    let (_, said) = Terminal::shell(script).end();
+
+    assert!(said.contains("342") && !said.contains("033"), "{said}");
+}
+
+#[test]
+fn should_fit_its_pictures_in_the_terminal() {
+    let (_, said) = Terminal::with(&["ada", "grace", "linus", "alan", "--still"]).end();
+    // After the questions to the terminal there are only blocks and their colours.
+    let (_, drawn) = said.rsplit_once("\x1b[c").expect("it asks what the terminal is");
+
+    for line in drawn.lines() {
+        let blocks = line.split('\x1b').enumerate().map(|(at, part)| match at {
+            0 => part,
+            _ => part.split_once('m').expect("it is a colour").1,
+        });
+
+        assert!(blocks.map(|part| part.chars().count()).sum::<usize>() <= 80, "{line:?}");
+    }
+}
+
+#[test]
 fn should_give_the_screen_back_after_the_gallery() {
     let mut terminal = Terminal::with(&["gallery", "grace"]);
 
@@ -310,15 +355,76 @@ fn should_stop_with_the_command() {
 
 #[test]
 fn should_pass_signals_on_to_the_command() {
-    let terminal = Terminal::with(&["run", "--", "sleep", "60"]);
+    for (signal, code, name) in [
+        (Signal::TERM, 143, "SIGTERM"),
+        (Signal::INT, 130, "interrupted"),
+        (Signal::QUIT, 131, "SIGQUIT"),
+    ] {
+        let terminal = Terminal::with(&["run", "--", "sleep", "60"]);
 
-    terminal.expect("sleep 60");
-    terminal.signal(Signal::TERM);
+        terminal.expect("sleep 60");
+        terminal.signal(signal);
 
-    let (code, said) = terminal.end();
+        let (ended, said) = terminal.end();
 
-    assert_eq!(code, 143);
-    assert!(said.contains("SIGTERM"));
+        assert_eq!(ended, code);
+        assert!(said.contains(name), "{said:?}");
+    }
+}
+
+#[test]
+fn should_press_ctrl_c_only_once() {
+    let script = "n=0; trap 'n=$((n+1))' INT; echo ready; sleep 60; sleep 0.3; echo got $n";
+    let mut terminal = Terminal::with(&["run", "--", "sh", "-c", script]);
+
+    terminal.expect("ready\r");
+    terminal.press("\x03");
+    terminal.expect("got 1\r");
+
+    assert_eq!(terminal.end().0, 0);
+}
+
+#[test]
+fn should_be_quiet_unless_something_fails() {
+    for (code, is_shown) in [(0, false), (7, true)] {
+        let script = format!("echo out$((40+2)); echo err$((40+2)) >&2; exit {code}");
+        let (ended, said) = Terminal::with(&["run", "-q", "--", "sh", "-c", &script]).end();
+
+        assert_eq!(ended, code);
+        assert_eq!(text_of(&said).contains("out42\nerr42\n"), is_shown, "{said:?}");
+    }
+}
+
+#[test]
+fn should_let_the_output_go_to_a_file_even_if_quiet() {
+    let script = "file=$(mktemp); $botijo run -q -- echo data > $file; od -c $file; rm $file";
+    let (_, said) = Terminal::shell(script).end();
+
+    assert!(said.contains(r"d   a   t   a  \n"), "{said:?}");
+}
+
+#[test]
+fn should_not_wait_for_what_a_command_leaves_behind() {
+    let start = Instant::now();
+    let script = "(while sleep 0.05; do echo tick; done) & echo bye";
+    let (code, said) = Terminal::with(&["run", "--", "sh", "-c", script]).end();
+
+    assert_eq!(code, 0);
+    assert!(said.contains("bye\r"), "{said:?}");
+    assert!(start.elapsed() < PATIENCE / 4);
+}
+
+#[test]
+fn should_show_all_that_a_command_says_before_it_ends() {
+    // It ends at any moment between two frames.
+    for count in 0..20 {
+        let script = format!("sleep 0.0{count:02}; seq 1000 2000; echo the end");
+        let (_, said) = Terminal::with(&["run", "--", "sh", "-c", &script]).end();
+
+        for line in ["2000\n", "the end\n"] {
+            assert!(text_of(&said).contains(line), "{count}: {said:?}");
+        }
+    }
 }
 
 #[test]
@@ -347,4 +453,19 @@ fn should_let_people_answer_a_command() {
 
     assert_eq!(code, 0);
     assert!(said.contains("hi ada"));
+}
+
+#[test]
+fn should_leave_to_the_command_what_was_typed_before() {
+    let command = [BOTIJO, "run", "--", "sh", "-c", "read name; echo hi $name"];
+    let (_, said) = Terminal::after("grace\n", &command).end();
+
+    assert!(said.contains("hi grace"), "{said:?}");
+
+    // The line may be by half.
+    let mut terminal = Terminal::after("gra", &command);
+
+    terminal.expect("read name");
+    terminal.press("ce\n");
+    assert!(terminal.end().1.contains("hi grace"));
 }

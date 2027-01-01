@@ -40,11 +40,13 @@ impl Ending {
     }
 }
 
-/// A command as it was written, in one line.
+/// A command as it was written, in one line and without anything that a terminal
+/// would not write.
 pub(super) fn title_of(command: &[OsString]) -> String {
     let words: Vec<_> = command.iter().map(|word| word.to_string_lossy()).collect();
+    let text = words.join(" ").replace(|letter: char| letter.is_control(), " ");
 
-    words.join(" ").split_whitespace().collect::<Vec<_>>().join(" ")
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// A time that can be read at a glance, in whole seconds while it runs.
@@ -59,20 +61,31 @@ fn time_of(elapsed: Duration, is_over: bool) -> String {
     }
 }
 
-/// A text that fits in some columns.
+/// A text that fits in some columns. It may be very long, and this happens on
+/// each frame, so it does not look at the rest of it.
 fn cut(text: &str, columns: usize) -> String {
-    if Span::raw(text).width() <= columns {
-        return text.to_owned();
+    let mut short = String::new();
+    let mut width = 0;
+    // What there is room for, next to the sign that there is more.
+    let mut most = 0;
+
+    for letter in Span::raw(text).styled_graphemes(Style::new()) {
+        width += Span::raw(letter.symbol).width();
+
+        if width > columns {
+            short.truncate(most);
+            short.truncate(short.trim_end().len());
+            return short + "…";
+        }
+
+        short += letter.symbol;
+
+        if width < columns {
+            most = short.len();
+        }
     }
 
-    let mut short = text.to_owned();
-
-    while !short.is_empty() && Span::raw(short.as_str()).width() >= columns {
-        short.pop();
-    }
-
-    short.truncate(short.trim_end().len());
-    short + "…"
+    short
 }
 
 /// What is next to the bot while the command works: what it is, for how long,
@@ -163,6 +176,8 @@ pub(super) fn summary(words: &[Line; 2]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
+
     use super::*;
 
     fn seconds(seconds: f64) -> Duration {
@@ -185,6 +200,20 @@ mod tests {
         assert_eq!(cut("日本語", 5), "日本…");
         assert_eq!(cut("cargo", 1), "…");
         assert_eq!(cut("cargo", 0), "…");
+        assert_eq!(cut("", 0), "");
+    }
+
+    #[test]
+    fn should_not_take_longer_for_a_long_command() {
+        // As many names of files as a command can have.
+        let title = "src/some/file.ts ".repeat(100_000);
+        let start = Instant::now();
+
+        for _ in 0..1000 {
+            assert_eq!(cut(&title, 20), "src/some/file.ts sr…");
+        }
+
+        assert!(start.elapsed() < seconds(5.0));
     }
 
     #[test]
@@ -201,9 +230,9 @@ mod tests {
 
     #[test]
     fn should_write_a_command_in_one_line() {
-        let command = ["sh", "-c", "one\n  two"].map(OsString::from);
+        let command = ["sh", "-c", "one\n  two\x1b[31m"].map(OsString::from);
 
-        assert_eq!(title_of(&command), "sh -c one two");
+        assert_eq!(title_of(&command), "sh -c one two [31m");
     }
 
     #[test]

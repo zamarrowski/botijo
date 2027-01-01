@@ -1,5 +1,5 @@
 use botijo::{
-    Color, Rgb,
+    Rgb,
     terminal::{CellColor, Profile},
 };
 use ratatui::{
@@ -10,7 +10,7 @@ use ratatui::{
     widgets::Widget,
 };
 
-use super::picks::{LISTS, Picks, turned, words};
+use super::picks::{LISTS, Picks, turned};
 use crate::words::Kind;
 
 /// How many columns the titles of the lists take.
@@ -86,16 +86,10 @@ pub(super) fn ink_of(color: Rgb, profile: &Profile) -> Option<Ink> {
 }
 
 /// A word of a list, or a sample of a colour, which is taller if it is picked.
-fn chip_of(
-    list: Kind,
-    word: &'static str,
-    style: Style,
-    is_picked: bool,
-    profile: &Profile,
-) -> Chip {
-    let color = word.parse::<Color>().ok().filter(|_| list == Kind::Colors);
+fn chip_of(list: Kind, word: &str, style: Style, is_picked: bool, profile: &Profile) -> Chip {
+    let color = word.parse::<Rgb>().ok().filter(|_| list == Kind::Colors);
 
-    if let Some(color) = color.and_then(|color| ink_of(color.into(), profile)) {
+    if let Some(color) = color.and_then(|color| ink_of(color, profile)) {
         let sample = if is_picked { "██" } else { "▄▄" };
 
         return Chip { line: Line::styled(sample, Style::new().fg(color)), width: SAMPLE };
@@ -141,10 +135,10 @@ impl Panel {
     ) {
         let width = area.width.saturating_sub(TITLES).max(1);
         let blocks = LISTS.iter().enumerate().map(|(list, kind)| {
-            let chips = words(*kind)
-                .into_iter()
-                .enumerate()
-                .map(|(at, word)| chip_of(*kind, word, accent, picks.place(list) == at, profile));
+            let chips =
+                picks.words(list).iter().enumerate().map(|(at, word)| {
+                    chip_of(*kind, word, accent, picks.place(list) == at, profile)
+                });
 
             Block::new(chips.collect(), width)
         });
@@ -248,7 +242,7 @@ mod tests {
         for (list, kind) in LISTS.into_iter().enumerate() {
             let seen = panel.words.iter().filter(|(_, of, _)| *of == list).count();
 
-            assert_eq!(seen, words(kind).len(), "{} are out of sight", kind.name());
+            assert_eq!(seen, picks.words(list).len(), "{} are out of sight", kind.name());
         }
 
         let (place, list, at) = panel.words[30];

@@ -35,6 +35,11 @@ const AIR: u16 = 2;
 const SIZE: (u16, u16) = (80, 24);
 const HINT: &str = "press any key to leave";
 
+/// How many columns and rows the terminal has.
+fn size() -> (u16, u16) {
+    terminal::size().ok().filter(|(width, height)| *width > 0 && *height > 0).unwrap_or(SIZE)
+}
+
 /// How many columns and rows each bot gets, so that all of them fit.
 fn cell_of(show: &Show, painter: &CellPainter, room: [u16; 2]) -> [u16; 2] {
     let count = show.bots.len() as u16;
@@ -51,7 +56,9 @@ fn cell_of(show: &Show, painter: &CellPainter, room: [u16; 2]) -> [u16; 2] {
 /// Prints the bots as text, next to each other.
 fn print_still(show: &Show, profile: &Profile) -> io::Result<()> {
     let painter = CellPainter::new().profile(profile);
-    let [columns, rows] = cell_of(show, &painter, [u16::MAX; 2]);
+    // A terminal breaks the lines that do not fit, but there is always room below.
+    let width = if io::stdout().is_terminal() { size().0 } else { u16::MAX };
+    let [columns, rows] = cell_of(show, &painter, [width, u16::MAX]);
     let pictures: Vec<String> = show
         .bots
         .iter()
@@ -74,7 +81,7 @@ fn print_still(show: &Show, profile: &Profile) -> io::Result<()> {
 }
 
 pub(crate) fn show(show: &Show) -> io::Result<u8> {
-    let profile = show.screen.profile();
+    let profile = show.screen.profile(io::stdout().is_terminal());
     let is_seen = io::stdout().is_terminal() && io::stdin().is_terminal();
     // Pixels do not go in a text.
     let is_text = show.is_still && !(show.screen.has_pixels && profile.pictures);
@@ -154,7 +161,7 @@ pub(crate) fn is_interrupt(key: KeyEvent) -> bool {
 
 fn live(show: &Show, profile: &Profile) -> io::Result<u8> {
     let painter = CellPainter::new().profile(profile);
-    let (width, height) = terminal::size().unwrap_or(SIZE);
+    let (width, height) = size();
     let cell = cell_of(show, &painter, [width, height.saturating_sub(AIR + 2)]);
     let alive = |bot: &Options| BotijoState::new(bot.clone().interactive(true).follow(true));
     let mut stage = Stage {

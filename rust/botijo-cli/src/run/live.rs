@@ -24,12 +24,12 @@ use rustix::{
 };
 use signal_hook::{
     consts::{SIGCHLD, SIGCONT, SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGTSTP, SIGWINCH},
-    low_level::emulate_default_handler,
+    low_level::{emulate_default_handler, siginfo::Origin},
 };
 
 use super::{
-    command::{code_of, ending_of, open_output, start},
-    console::{Console, UNKNOWN},
+    command::{code_of, ending_of, open_terminal, start},
+    console::Console,
     dock::Dock,
     kept::Kept,
     keyboard::Keyboard,
@@ -50,12 +50,12 @@ const PATIENCE: Duration = Duration::from_millis(100);
 const MOMENT: Duration = Duration::from_millis(900);
 /// Scripts are in a hurry, so it is never a large part of what the command takes.
 const SHARE: u32 = 10;
-/// How much is read at once.
+/// How much is read at once. No terminal holds as much.
 const CHUNK: usize = 64 * 1024;
 
 /// A command that works, and the bot that works with it.
 struct Live<'a> {
-    console: Option<&'a Console>,
+    console: &'a Console,
     size: Winsize,
     dock: Option<Dock<&'a Console>>,
     widget: Botijo,
@@ -90,8 +90,8 @@ fn rest_of(size: Winsize) -> Winsize {
 }
 
 /// Runs a command with a bot next to it.
-pub(super) fn live(run: &Run, console: Option<&Console>) -> io::Result<u8> {
-    let profile = run.screen.profile();
+pub(super) fn live(run: &Run, console: &Console) -> io::Result<u8> {
+    let profile = run.screen.profile(true);
     let mut live = Live::new(run, console, &profile)?;
     let status = live.work()?;
     let ending = ending_of(status);
@@ -108,19 +108,19 @@ pub(super) fn live(run: &Run, console: Option<&Console>) -> io::Result<u8> {
 }
 
 impl<'a> Live<'a> {
-    fn new(run: &Run, console: Option<&'a Console>, profile: &Profile) -> io::Result<Self> {
+    fn new(run: &Run, console: &'a Console, profile: &Profile) -> io::Result<Self> {
         let signals = Signals::listen(&[
             SIGCHLD, SIGINT, SIGQUIT, SIGTERM, SIGHUP, SIGTSTP, SIGCONT, SIGWINCH,
         ])?;
-        let sizes = console.map(|console| (console.size(), has_room(console, console.size())));
-        let inner = sizes.map(|(size, has_room)| if has_room { rest_of(size) } else { size });
-        let (output, writer) = open_output(inner)?;
-        let keyboard = console.and_then(|console| Keyboard::of(console, &output));
+        let size = console.size();
+        let inner = if has_room(console, size) { rest_of(size) } else { size };
+        let (output, writer) = open_terminal(inner)?;
+        let keyboard = Keyboard::of(console, &output);
         let child = start(run, &writer)?;
         let now = Instant::now();
         let mut live = Self {
             console,
-            size: sizes.map_or(UNKNOWN, |(size, _)| size),
+            size,
             dock: None,
             widget: Botijo::new().profile(profile.clone()),
             bot: BotijoState::new(run.bot.clone()),
@@ -145,20 +145,18 @@ impl<'a> Live<'a> {
     /// Goes to the bottom of the terminal, if there is a place for the bot, and
     /// tells the command how much is left for it.
     fn settle(&mut self) -> io::Result<()> {
-        let Some(console) = self.console else { return Ok(()) };
-        let size = console.size();
-        let has_room = has_room(console, size);
+        let size = self.console.size();
+        let has_room = has_room(self.console, size);
         let place = [size.ws_col, size.ws_row];
 
         match &mut self.dock {
             Some(dock) if has_room => dock.resize(place)?,
-            None if has_room => self.dock = Some(Dock::open(console, place, ROWS)?),
+            None if has_room => self.dock = Some(Dock::open(self.console, place, ROWS)?),
             _ => self.dock = None,
         }
 
         if let Some(output) = &self.output {
-            // It is a pipe if nobody has to see what it prints, which has no size.
-            let _ = tcsetwinsize(output, if has_room { rest_of(size) } else { size });
+            tcsetwinsize(output, if has_room { rest_of(size) } else { size })?;
         }
 
         // The command may have looked at its size before we could change it.
@@ -180,8 +178,9 @@ impl<'a> Live<'a> {
 
             let signals = self.signals.take();
 
-            for signal in &signals {
-                self.react(*signal)?;
+            for origin in &signals {
+                self.tell(origin);
+                self.react(origin.signal)?;
             }
 
             let is_time = self.clock.next() <= Instant::now();
@@ -192,7 +191,7 @@ impl<'a> Live<'a> {
                 self.advance(elapsed);
             }
 
-            let may_be_over = is_time || signals.contains(&SIGCHLD);
+            let may_be_over = is_time || signals.iter().any(|origin| origin.signal == SIGCHLD);
             let status = may_be_over.then(|| self.child.try_wait()).transpose()?.flatten();
 
             if let Some(status) = status {
@@ -218,16 +217,16 @@ impl<'a> Live<'a> {
         }
     }
 
-    /// Passes on some of what the command has printed.
-    fn relay(&mut self) {
-        let Some(output) = &mut self.output else { return };
+    /// Passes on some of what the command has printed. Returns how much.
+    fn relay(&mut self) -> usize {
+        let Some(output) = &mut self.output else { return 0 };
         let count = match output.read(&mut self.chunk) {
             Ok(count @ 1..) => count,
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => return,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => return 0,
             // Nobody can print there any more.
             _ => {
                 self.output = None;
-                return;
+                return 0;
             }
         };
         let bytes = &self.chunk[..count];
@@ -237,22 +236,36 @@ impl<'a> Live<'a> {
 
         if let Some(kept) = &mut self.kept {
             kept.add(bytes);
-        } else if let Some(mut console) = self.console {
-            // If the terminal is gone, the command may go on without it.
-            let _ = console.write_all(bytes);
-
-            if let Some(dock) = &mut self.dock {
-                dock.hurt(self.watch.take_damage());
-            }
+            return count;
         }
+
+        // If the terminal is gone, the command may go on without it.
+        let _ = self.console.write_all(bytes);
+
+        if let Some(dock) = &mut self.dock {
+            dock.hurt(self.watch.take_damage());
+        }
+
+        count
     }
 
     /// Passes on what is left once the command has ended. Something that it has
-    /// left working may still have a hold on its terminal.
+    /// left working may print there for ever, and nobody waits for that.
     fn drain(&mut self) -> io::Result<()> {
-        while self.output.is_some() && self.wait(Instant::now() + PATIENCE)? {
-            self.relay();
+        let mut patience = PATIENCE;
+        let mut count = 0;
+
+        while self.output.is_some() && !patience.is_zero() && count < CHUNK {
+            let start = Instant::now();
+            let has_more = self.wait(start + patience)?;
+
+            // A terminal that takes its time to show it does not count.
+            patience = patience.saturating_sub(start.elapsed());
             self.signals.take();
+
+            if has_more {
+                count += self.relay();
+            }
         }
 
         Ok(())
@@ -270,14 +283,25 @@ impl<'a> Live<'a> {
         Ok(())
     }
 
+    /// Tells the command about a signal that it does not know of. What the keyboard
+    /// sends goes to everybody, and many take a second Ctrl+C for something else.
+    fn tell(&self, origin: &Origin) {
+        let child = Pid::from_child(&self.child);
+        let is_news = match (origin.signal, &origin.process) {
+            (SIGCHLD | SIGWINCH, _) => false,
+            (_, Some(sender)) => sender.pid != child.as_raw_pid(),
+            // Maybe only we know that the terminal is gone.
+            (signal, None) => [SIGHUP, SIGTERM].contains(&signal),
+        };
+
+        if let Some(signal) = Signal::from_named_raw(origin.signal).filter(|_| is_news) {
+            // It may have just ended.
+            let _ = kill_process(child, signal);
+        }
+    }
+
     fn react(&mut self, signal: i32) -> io::Result<()> {
         match signal {
-            SIGTERM | SIGHUP => {
-                let signal = if signal == SIGTERM { Signal::TERM } else { Signal::HUP };
-
-                // It may have just ended.
-                let _ = kill_process(Pid::from_child(&self.child), signal);
-            }
             SIGTSTP => {
                 self.listen_to_the_last()?;
                 self.dock = None;
@@ -289,7 +313,6 @@ impl<'a> Live<'a> {
                 emulate_default_handler(SIGTSTP)?;
             }
             SIGCONT | SIGWINCH => self.settle()?,
-            // The terminal has sent the rest to the command as well.
             _ => {}
         }
 
@@ -359,20 +382,16 @@ impl<'a> Live<'a> {
         let has_dock = self.dock.take().is_some();
 
         if let Some(kept) = self.kept.as_ref().filter(|_| ending != Ending::Success) {
-            match self.console {
-                Some(console) => kept.print(console)?,
-                None => kept.print(io::stdout().lock())?,
-            }
+            kept.print(self.console)?;
         }
 
-        let Some(mut console) = self.console else { return Ok(()) };
         let is_shown = self.kept.is_none() || ending != Ending::Success;
         // The terminal may have written something in that line, such as `^C`.
         let start = if is_shown && !self.watch.is_line_start() { "\r\n" } else { "\r\x1b[K" };
         let bell = if has_bell { "\x07" } else { "" };
         let text = if has_dock { picture(&bot, profile, &words) } else { summary(&words) };
 
-        console.write_all([start, &text, bell].concat().as_bytes())
+        self.console.write_all([start, &text, bell].concat().as_bytes())
     }
 
     fn celebrate(&mut self, words: &[Line<'static>; 2], time: Duration) -> io::Result<()> {
@@ -387,7 +406,7 @@ impl<'a> Live<'a> {
             self.draw(words.clone());
 
             // Somebody is in even more of a hurry.
-            if self.signals.take().iter().any(|signal| *signal != SIGCHLD) {
+            if self.signals.take().iter().any(|origin| origin.signal != SIGCHLD) {
                 break;
             }
         }

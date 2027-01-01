@@ -95,7 +95,8 @@ Runs a command with a bot under what it prints. The bot works while the command
 does, and is glad or sad at the end. The exit code is the one of the command, so
 it can go in front of anything in a script.
 
-Without a terminal it only runs the command.
+What goes to a file or to another program goes there as always, also with
+--quiet. Without a terminal it only runs the command.
 
 Usage: botijo run [OPTIONS] [--] COMMAND [ARGUMENTS]...
 

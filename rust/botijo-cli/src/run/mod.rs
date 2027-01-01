@@ -51,11 +51,11 @@ pub(crate) fn run(run: &Run) -> io::Result<u8> {
 fn start(run: &Run) -> io::Result<u8> {
     use std::os::unix::process::CommandExt;
 
-    let console = console::Console::find();
-    let is_seen = console.as_ref().is_some_and(console::Console::is_in_front);
+    // What the command prints there may have to wait, even if nobody is looking.
+    let console = console::Console::find().filter(|console| run.is_quiet || console.is_in_front());
 
-    if is_seen || run.is_quiet {
-        return live::live(run, console.as_ref());
+    if let Some(console) = console {
+        return live::live(run, &console);
     }
 
     Err(Command::new(program_of(run)).args(&run.command[1..]).exec())
@@ -65,5 +65,6 @@ fn start(run: &Run) -> io::Result<u8> {
 fn start(run: &Run) -> io::Result<u8> {
     let status = Command::new(program_of(run)).args(&run.command[1..]).status()?;
 
-    Ok(status.code().unwrap_or(1) as u8)
+    // Codes are much larger here than those that we can return.
+    std::process::exit(status.code().unwrap_or(1))
 }

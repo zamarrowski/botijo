@@ -46,8 +46,9 @@ botijo run --quiet -- npm run build && ./deploy   # only shows the output if it 
 botijo run --bell --name ada -- make release      # calls you when it is over
 ```
 
-What goes to a file or to another program is only the output of the command. Without a
-terminal, as in CI, it runs the command and nothing else.
+What goes to a file or to another program goes there as always, also with `--quiet`. Without a
+terminal, as in CI, it runs the command and nothing else. If the command leaves something
+working in the background, that can no longer print once the command is over.
 
 ## Save one
 

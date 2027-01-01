@@ -85,7 +85,7 @@ pub(crate) fn gallery(gallery: Gallery) -> io::Result<u8> {
         return Err(io::Error::other("the gallery needs a terminal to show itself in"));
     }
 
-    let profile = gallery.screen.profile();
+    let profile = gallery.screen.profile(true);
     let clock = gallery.screen.clock();
     let mut app = App::new(gallery, profile);
     let code = live(&mut app, clock)?;

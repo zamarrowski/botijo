@@ -16,8 +16,9 @@ use signal_hook::{consts::SIGINT, low_level::signal_name};
 use super::{program_of, report::Ending};
 use crate::args::Run;
 
-/// A terminal for the command.
-fn terminal(size: Winsize) -> io::Result<(File, OwnedFd)> {
+/// Opens a terminal for what a command prints, like the one that somebody is
+/// looking at. Returns where to read it and where to print it.
+pub(super) fn open_terminal(size: Winsize) -> io::Result<(File, OwnedFd)> {
     let reader = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY)?;
 
     // If the command had this end too, we would never know that it has closed.
@@ -36,24 +37,11 @@ fn terminal(size: Winsize) -> io::Result<(File, OwnedFd)> {
     Ok((reader.into(), writer))
 }
 
-/// The same for a command without a terminal.
-fn pipe() -> io::Result<(File, OwnedFd)> {
-    let (reader, writer) = io::pipe()?;
-
-    Ok((OwnedFd::from(reader).into(), writer.into()))
-}
-
-/// Opens a place for what a command prints: a terminal like the one that somebody
-/// is looking at, if there is any. Returns where to read it and where to print it.
-pub(super) fn open_output(size: Option<Winsize>) -> io::Result<(File, OwnedFd)> {
-    size.map_or_else(pipe, terminal)
-}
-
 /// Starts a command that prints there. What goes to a file or to another program
-/// stays as it is, unless nobody has to see it yet.
+/// stays as it is.
 pub(super) fn start(run: &Run, output: &OwnedFd) -> io::Result<Child> {
     let place = |is_terminal: bool| -> io::Result<Stdio> {
-        Ok(if is_terminal || run.is_quiet { output.try_clone()?.into() } else { Stdio::inherit() })
+        Ok(if is_terminal { output.try_clone()?.into() } else { Stdio::inherit() })
     };
 
     Command::new(program_of(run))

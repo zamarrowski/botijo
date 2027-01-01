@@ -52,6 +52,11 @@ jobs:
           rustup target add --toolchain stable aarch64-apple-darwin x86_64-pc-windows-msvc
           cargo +stable clippy --all-targets --all-features --target aarch64-apple-darwin -- -D warnings
           cargo +stable clippy --all-targets --all-features --target x86_64-pc-windows-msvc -- -D warnings
+        env:
+          # A dependency has a little C, and the compiler here only makes it for
+          # Linux. To check the rest, it is enough to pretend.
+          CC_aarch64_apple_darwin: 'true'
+          AR_aarch64_apple_darwin: 'true'
 
       - name: Check that the oldest Rust it says can build it
         run: |

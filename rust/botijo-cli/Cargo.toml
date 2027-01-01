@@ -18,7 +18,8 @@ ratatui = { version = "0.30.0", default-features = false, features = ["crossterm
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["event", "fs", "process", "pty", "termios"] }
-signal-hook = "0.3"
+# Who sends a signal tells whether the command knows about it.
+signal-hook = { version = "0.3", features = ["extended-siginfo"] }
 
 [lints]
 workspace = true

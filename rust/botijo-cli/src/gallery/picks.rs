@@ -3,7 +3,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use botijo::{Badge, Color, Eyes, Finish, Gesture, Options, Shape, State};
+use botijo::{Badge, Color, Eyes, Finish, Gesture, Options, Rgb, Shape, Silhouette, State};
 
 use crate::words::Kind;
 
@@ -89,10 +89,12 @@ pub(super) const NAMES: [&str; 72] = [
 /// Something picked from each list.
 #[derive(Clone, Debug)]
 pub(super) struct Picks {
-    /// What was asked for at the start.
+    /// What was asked for and no list has.
     base: Options,
     pub(super) name: String,
-    /// The place of each pick in its list, in the order of [`LISTS`].
+    /// What each list has, in the order of [`LISTS`].
+    words: [Vec<String>; LISTS.len()],
+    /// The place of each pick in its list.
     places: [usize; LISTS.len()],
 }
 
@@ -146,10 +148,29 @@ fn is_optional(list: Kind) -> bool {
 }
 
 /// What a list has.
-pub(super) fn words(list: Kind) -> Vec<&'static str> {
+fn words_of(list: Kind) -> Vec<String> {
     let own = is_optional(list).then_some(OWN);
 
-    own.into_iter().chain(list.words()).collect()
+    own.into_iter().chain(list.words()).map(str::to_owned).collect()
+}
+
+/// A colour as somebody would write it.
+fn name_of(color: Rgb) -> String {
+    let known = Color::ALL.iter().find(|known| Rgb::from(**known) == color);
+
+    known.map_or_else(|| color.to_string(), |known| known.name().to_owned())
+}
+
+/// A word as a shell takes it.
+fn quoted(word: &str) -> String {
+    let is_simple =
+        |letter: char| letter.is_alphanumeric() || ['-', '_', '.', '@'].contains(&letter);
+
+    if !word.is_empty() && word.chars().all(is_simple) {
+        return word.to_owned();
+    }
+
+    format!("'{}'", word.replace('\'', r"'\''"))
 }
 
 /// The name of an option.
@@ -166,24 +187,44 @@ fn option_of(list: Kind) -> &'static str {
 }
 
 impl Picks {
-    pub(super) fn new(base: Options) -> Self {
-        let place = |list: Kind, word: &str| {
-            words(list).iter().position(|known| *known == word).unwrap_or_default()
-        };
+    pub(super) fn new(mut base: Options) -> Self {
+        let mut words = LISTS.map(words_of);
         let mut places = [0; LISTS.len()];
+        // From now on, the lists say it.
+        let shape = match base.shape.take() {
+            Some(Silhouette::Shape(shape)) => Some(shape.name().to_owned()),
+            _ => None,
+        };
+        let color = base.color.take().map(|[light, _]| name_of(light));
+        let eyes = base.eyes.take().map(|eyes| eyes.name().to_owned());
+        let badge = base.badge.take().map(|badge| badge.name().to_owned());
+        let [state, finish] = [&*base.state.name, base.finish.name()].map(str::to_owned);
+        let asked = [Some(state), Some(finish), shape, color, eyes, badge, None];
 
-        places[0] = place(Kind::States, &base.state.name);
-        places[1] = place(Kind::Finishes, base.finish.name());
+        for ((words, place), word) in words.iter_mut().zip(&mut places).zip(asked) {
+            let Some(word) = word else { continue };
 
-        Self { name: base.name.clone(), base, places }
+            *place = words.iter().position(|known| *known == word).unwrap_or_else(|| {
+                // A colour that is none of ours.
+                words.push(word);
+                words.len() - 1
+            });
+        }
+
+        Self { name: base.name.clone(), base, words, places }
+    }
+
+    /// What there is in a list.
+    pub(super) fn words(&self, list: usize) -> &[String] {
+        &self.words[list]
     }
 
     pub(super) fn place(&self, list: usize) -> usize {
         self.places[list]
     }
 
-    pub(super) fn word(&self, list: usize) -> &'static str {
-        words(LISTS[list])[self.places[list]]
+    pub(super) fn word(&self, list: usize) -> &str {
+        &self.words[list][self.places[list]]
     }
 
     /// The word of a list as what it stands for, unless the name decides.
@@ -194,12 +235,12 @@ impl Picks {
     }
 
     pub(super) fn pick(&mut self, list: usize, place: usize) {
-        self.places[list] = place.min(words(LISTS[list]).len() - 1);
+        self.places[list] = place.min(self.words[list].len() - 1);
     }
 
     /// Goes some places forward or back in a list, from one end to the other.
     pub(super) fn turn(&mut self, list: usize, steps: isize) {
-        self.places[list] = turned(self.places[list], steps, words(LISTS[list]).len());
+        self.places[list] = turned(self.places[list], steps, self.words[list].len());
     }
 
     /// Somebody else, made of something else.
@@ -231,7 +272,7 @@ impl Picks {
             bot = bot.shape(shape);
         }
 
-        if let Some(color) = self.read::<Color>(Kind::Colors) {
+        if let Some(color) = self.read::<Rgb>(Kind::Colors) {
             bot = bot.color(color);
         }
 
@@ -258,21 +299,18 @@ impl Picks {
 
     /// What to write to get that bot without the gallery.
     pub(super) fn command(&self) -> String {
-        let is_simple =
-            |letter: char| letter.is_alphanumeric() || ['-', '_', '.', '@'].contains(&letter);
-        let name = if !self.name.is_empty() && self.name.chars().all(is_simple) {
-            self.name.clone()
-        } else {
-            format!("'{}'", self.name.replace('\'', r"'\''"))
-        };
-        let mut command = format!("botijo {name}");
+        let mut command = format!("botijo {}", quoted(&self.name));
 
         for (list, kind) in LISTS.into_iter().enumerate() {
             let is_usual = self.places[list] == 0 || kind == Kind::Gestures;
 
             if !is_usual {
-                command += &[" --", option_of(kind), " ", self.word(list)].concat();
+                command += &[" --", option_of(kind), " ", &quoted(self.word(list))].concat();
             }
+        }
+
+        if self.base.speed != Options::default().speed {
+            command += &[" --speed ", &self.base.speed.to_string()].concat();
         }
 
         command
@@ -319,6 +357,43 @@ mod tests {
         picks.pick(3, 2);
 
         assert_eq!(picks.command(), r"botijo 'it'\''s me' --color honey");
+    }
+
+    #[test]
+    fn should_remember_all_that_was_asked_for() {
+        let asked = Options::new("ada")
+            .shape(Shape::Cat)
+            .color(Color::Grape)
+            .eyes(Eyes::Big)
+            .badge(Badge::Question)
+            .speed(2.0);
+        let mut picks = Picks::new(asked.clone());
+        let command = "botijo ada --shape cat --color grape --eyes big --badge question --speed 2";
+
+        assert_eq!(picks.command(), command);
+        assert_eq!(picks.chosen(), asked.interactive(true).follow(true));
+
+        // What the name says, and not what was asked for.
+        for list in 2..6 {
+            picks.pick(list, 0);
+        }
+
+        assert_eq!(picks.command(), "botijo ada --speed 2");
+        assert_eq!((picks.chosen().shape, picks.chosen().color), (None, None));
+    }
+
+    #[test]
+    fn should_keep_a_colour_that_is_none_of_ours() {
+        let mut picks = Picks::new(Options::new("ada").color(Rgb(1, 2, 255)));
+
+        assert_eq!(picks.command(), "botijo ada --color '#0102ff'");
+        assert_eq!(picks.chosen().color, Some([Rgb(1, 2, 255); 2]));
+
+        // It is the last one of the list, and the first one comes after it.
+        picks.turn(3, 1);
+        assert_eq!(picks.word(3), OWN);
+        picks.turn(3, -1);
+        assert_eq!(picks.word(3), "#0102ff");
     }
 
     #[test]

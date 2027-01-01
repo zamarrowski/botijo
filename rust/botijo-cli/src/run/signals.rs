@@ -1,66 +1,44 @@
 use std::{
-    io::{self, Read},
+    io,
     os::{
         fd::{AsFd, BorrowedFd},
         unix::net::UnixStream,
     },
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
 };
 
-use signal_hook::{flag, low_level::pipe};
+use signal_hook::{
+    iterator::{backend::SignalDelivery, exfiltrator::WithOrigin},
+    low_level::siginfo::Origin,
+};
 
 /// Signals that arrive while a command works. Instead of stopping us, they wait
-/// until somebody looks.
+/// until somebody looks. It has something to read each time that one arrives.
 #[derive(Debug)]
-pub(super) struct Signals {
-    /// Has something to read each time that one arrives.
-    reader: UnixStream,
-    seen: Vec<(i32, Arc<AtomicBool>)>,
-}
+pub(super) struct Signals(SignalDelivery<UnixStream, WithOrigin>);
 
 impl Signals {
     pub(super) fn listen(signals: &[i32]) -> io::Result<Self> {
         let (reader, writer) = UnixStream::pair()?;
-        let listen = |signal: &i32| {
-            let flag = Arc::new(AtomicBool::new(false));
 
-            flag::register(*signal, Arc::clone(&flag))?;
-            pipe::register(*signal, writer.try_clone()?)?;
-
-            Ok((*signal, flag))
-        };
-        let seen = signals.iter().map(listen).collect::<io::Result<_>>()?;
-
-        reader.set_nonblocking(true)?;
-
-        Ok(Self { reader, seen })
+        SignalDelivery::with_pipe(reader, writer, WithOrigin::default(), signals).map(Self)
     }
 
-    /// Those that have arrived since the last time.
-    pub(super) fn take(&mut self) -> Vec<i32> {
-        let mut bytes = [0; 64];
-
-        while matches!(self.reader.read(&mut bytes), Ok(1..)) {}
-
-        self.seen
-            .iter()
-            .filter(|(_, flag)| flag.swap(false, Ordering::Relaxed))
-            .map(|(signal, _)| *signal)
-            .collect()
+    /// Those that have arrived since the last time, and who has sent them.
+    pub(super) fn take(&mut self) -> Vec<Origin> {
+        self.0.pending().collect()
     }
 }
 
 impl AsFd for Signals {
     fn as_fd(&self) -> BorrowedFd<'_> {
-        self.reader.as_fd()
+        self.0.get_read().as_fd()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::process;
+
     use signal_hook::{consts::SIGUSR1, low_level::raise};
 
     use super::*;
@@ -69,10 +47,14 @@ mod tests {
     fn should_keep_a_signal_until_somebody_looks() {
         let mut signals = Signals::listen(&[SIGUSR1]).expect("it can listen");
 
-        assert_eq!(signals.take(), [] as [i32; 0]);
+        assert_eq!(signals.take(), [] as [Origin; 0]);
         raise(SIGUSR1).expect("it can be raised");
-        raise(SIGUSR1).expect("it can be raised");
-        assert_eq!(signals.take(), [SIGUSR1]);
-        assert_eq!(signals.take(), [] as [i32; 0]);
+
+        let origins = signals.take();
+        let sender = origins[0].process.expect("somebody has sent it");
+
+        assert_eq!((origins.len(), origins[0].signal), (1, SIGUSR1));
+        assert_eq!(sender.pid.cast_unsigned(), process::id());
+        assert_eq!(signals.take(), [] as [Origin; 0]);
     }
 }
