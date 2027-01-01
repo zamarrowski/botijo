@@ -43,6 +43,7 @@ checkout. Skip this step if you already use a hook manager.
 | `site/`                                                              | Playground, examples and guides                          |
 | `scripts/`                                                           | Build helpers, artwork generation and installation tests |
 | `test/`                                                              | Behaviour tests for the library and the site             |
+| `rust/`                                                              | The Rust version, for terminals, native apps and servers |
 
 Start at `src/look.ts` to see how options turn into a character. Each frame,
 `motion/aim.ts` picks the target pose, `motion/springs.ts` moves towards it
@@ -66,6 +67,27 @@ on the server.
 
 Run `npm run art` after visual changes. Review the generated files in `art/`
 and `site/public/` and include the updated images in your pull request.
+
+## Keep the Rust version up to date
+
+The library in `src/` comes first, and the one in [`rust/botijo`](rust/botijo) has to
+draw the same. Most of its modules have the name of the one that they come from.
+
+After a change in how a botijo looks or moves, run `npm run rust:fixtures`. It writes
+what the library draws in `rust/botijo/tests/fixtures/`, so the tests of the Rust
+version tell you what is left to change there. CI checks both.
+
+You need [Rust](https://rustup.rs) 1.88 or newer. Work from the `rust/` directory:
+
+| Command                                     | Check                                          |
+| ------------------------------------------- | ---------------------------------------------- |
+| `cargo fmt --all --check`                   | Formatting. Run `cargo fmt --all` to fix it    |
+| `cargo clippy --all-targets --all-features` | Lints                                          |
+| `cargo test --all-features`                 | Tests, also those that compare it with the web |
+| `cargo test --package botijo-egui`          | The same for a crate that opens windows        |
+
+Test the crates that open windows one by one, because those of gpui and iced do not build
+together. [`rust/README.md`](rust/README.md) has the list of crates and a demo of each.
 
 ## Send a change
 

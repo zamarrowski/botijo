@@ -281,6 +281,30 @@ both outlines with `badge.borderWidth`. All coordinates include the body's movem
 Surface effects such as fur and reflections are up to your renderer. The demo's
 **Save JSON** button exports the still pose.
 
+### In Rust
+
+The same botijos live outside the browser too. In
+[`rust/`](https://github.com/zamarrowski/botijo/tree/main/rust) there are crates for
+terminals, for apps made with gpui, egui or iced, and for anything else that can show
+pixels or SVG.
+
+```rust
+use botijo::{Options, Portrait, State};
+
+let mut ada = Portrait::new(Options::new("ada").state(State::Thinking));
+
+// On each frame:
+ada.advance(1.0 / 60.0);
+ada.paint(192); // Its picture, 192 pixels wide and high, if it has changed
+```
+
+You can also meet them in your shell:
+
+```bash
+cargo install --git https://github.com/zamarrowski/botijo botijo-cli
+botijo ada
+```
+
 ## States
 
 <table>

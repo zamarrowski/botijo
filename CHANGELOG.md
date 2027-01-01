@@ -5,6 +5,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version
 [Semantic Versioning](https://semver.org). While they start with `0.`, a breaking change
 moves the middle number.
 
+## Unreleased
+
+### Added
+
+- A version in Rust, in [`rust/`](rust), with the same names, states and looks. It
+  brings botijos to terminals, to native apps made with gpui, egui or iced, and to
+  anything else that can show pixels or SVG. Its crates have versions of their own.
+
 ## 0.4.0 (2026-12-31)
 
 ### Changed
