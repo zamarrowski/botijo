@@ -10,7 +10,7 @@ import { Bots } from './bots.ts'
 const renderOnServer = async (): Promise<{ head: string; body: string }> => {
   const server = await createServer({
     configFile: false,
-    server: { middlewareMode: true, ws: false },
+    server: { middlewareMode: true, ws: false, watch: null },
     appType: 'custom',
     logLevel: 'error',
     ssr: { noExternal: true },
