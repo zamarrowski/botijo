@@ -1,10 +1,11 @@
-use std::{sync::Arc, time::Instant};
+use std::{mem, sync::Arc, time::Instant};
 
-use botijo::{Bot, GestureSpec, Options, Portrait, Rgb};
+use botijo::{Animate, Bot, GestureSpec, Options, Portrait, Rgb};
 use iced_core::{
-    Color, Point, Rectangle, Size,
+    Color, Event, Point, Rectangle, Size,
     image::{self, Allocation, Handle, Image},
     mouse::Cursor,
+    touch, window,
 };
 
 use crate::density::{Ask, Density, ask};
@@ -21,15 +22,47 @@ const LARGE: usize = 1 << 21;
 /// Keeps the corner of a picture away from the middle of a pixel, where each
 /// of its sides could be rounded its own way.
 const NUDGE: f32 = 0.01;
+/// The density to believe in where nobody asks for a second frame. Pixels to
+/// spare look better than too few.
+const PLENTY: f32 = 2.0;
 
 /// What is left of a widget from one frame to the next.
 #[derive(Default)]
 pub(crate) struct Part {
     actor: Option<Actor>,
     was_seen: bool,
+    /// Whether it knows what time it is in the frame that comes.
+    is_on_time: bool,
+    /// The pointer in the last event that told about it.
+    pointer: Cursor,
 }
 
 impl Part {
+    /// Takes note of an event. Returns where the pointer is, if there is one:
+    /// iced goes on saying where a finger was once it has gone, and what is
+    /// above the widget may keep a tap for itself. So until an event says so,
+    /// the pointer is not closer than it was in the last one.
+    pub(crate) fn notice(&mut self, event: &Event, cursor: Cursor) -> Cursor {
+        match event {
+            Event::Touch(touch::Event::FingerLifted { .. } | touch::Event::FingerLost { .. }) => {
+                self.pointer = Cursor::Unavailable;
+            }
+            Event::Mouse(_) | Event::Touch(_) => self.pointer = cursor,
+            Event::Window(window::Event::RedrawRequested(_)) => {
+                self.is_on_time = true;
+
+                return match self.pointer {
+                    Cursor::Available(_) => cursor,
+                    Cursor::Levitating(_) => cursor.levitate(),
+                    Cursor::Unavailable => Cursor::Unavailable,
+                };
+            }
+            _ => {}
+        }
+
+        cursor
+    }
+
     /// The bot, on its way to what these options say. If this is the first
     /// time that it is seen, it comes to life and plays the gesture.
     pub(crate) fn show(
@@ -37,12 +70,36 @@ impl Part {
         options: Options,
         enter: Option<&Arc<GestureSpec>>,
     ) -> &mut Actor {
-        let enter = enter.filter(|_| !self.was_seen);
-        let actor = self.actor.get_or_insert_with(|| Actor::new(options.clone(), enter));
+        if !mem::replace(&mut self.was_seen, true) {
+            self.actor = Some(Actor::new(options.clone(), enter));
+        }
 
-        self.was_seen = true;
+        let actor = self.actor.get_or_insert_with(|| Actor::new(options.clone(), None));
+
         actor.update(options);
         actor
+    }
+
+    /// Starts to draw a frame. Returns whether it knows what time it is, because
+    /// some widgets draw what they have inside without telling it, such as a
+    /// tooltip or the pane that someone drags.
+    pub(crate) fn start_drawing(&mut self) -> bool {
+        mem::take(&mut self.is_on_time)
+    }
+
+    /// Gets ready to be drawn by someone who does not tell the time. It stays as
+    /// it was or, if it was not alive, still.
+    pub(crate) fn pose(&mut self, options: Options) {
+        // Nobody tells where the pointer goes either.
+        self.pointer = Cursor::Unavailable;
+
+        if self.actor.as_ref().is_none_or(Actor::is_still) {
+            let options = options.animate(Animate::Never);
+            let actor = self.actor.get_or_insert_with(|| Actor::new(options.clone(), None));
+
+            actor.density.assume(PLENTY);
+            actor.update(options);
+        }
     }
 
     /// Forgets the bot while it is out of sight, but not the widget.
@@ -74,9 +131,6 @@ pub(crate) struct Actor {
     density: Density,
     /// How much of the window could be seen around it in the last frame.
     surroundings: Option<Size>,
-    /// Whether the pointer was a finger that has gone. iced goes on saying
-    /// where it was.
-    pub(crate) is_finger_gone: bool,
     /// Whether the app is waiting for the end of a click.
     pub(crate) is_pressed: bool,
 }
@@ -96,13 +150,16 @@ impl Actor {
             clock: None,
             density: Density::default(),
             surroundings: None,
-            is_finger_gone: false,
             is_pressed: false,
         }
     }
 
     pub(crate) fn bot(&mut self) -> &mut Bot {
         self.portrait.bot_mut()
+    }
+
+    fn is_still(&self) -> bool {
+        self.portrait.bot().options().animate == Animate::Never
     }
 
     fn update(&mut self, options: Options) {
@@ -115,7 +172,6 @@ impl Actor {
     /// feel it, but it still sees it go by.
     pub(crate) fn feel(&mut self, cursor: Cursor, square: Rectangle) {
         let point = match cursor {
-            _ if self.is_finger_gone => None,
             Cursor::Available(point) => Some(point),
             Cursor::Levitating(point) => Some(point).filter(|point| !square.contains(*point)),
             Cursor::Unavailable => None,
@@ -126,7 +182,6 @@ impl Actor {
 
     /// The finger that was touching the window is not there any more.
     pub(crate) fn lose_finger(&mut self) {
-        self.is_finger_gone = true;
         self.is_pressed = false;
         self.bot().set_pointer(None);
     }
@@ -137,17 +192,25 @@ impl Actor {
         self.surroundings = None;
     }
 
+    /// Whether it has anything to do in the next frame.
+    pub(crate) fn needs_frame(&self) -> bool {
+        self.portrait.bot().is_awake() || self.density.is_pending()
+    }
+
     /// Lives until now. Returns whether it needs another frame.
     pub(crate) fn advance(&mut self, now: Instant, viewport: &Rectangle) -> bool {
         let rest = self.clock.map(|then| now.saturating_duration_since(then));
         let seconds = rest.unwrap_or_default().as_secs_f64();
         let goes_on = self.portrait.advance(seconds.min(LONGEST_FRAME));
-        // The pixels may have changed with the window, and it is only known
-        // once a frame has been drawn.
-        let is_elsewhere = self.surroundings.replace(viewport.size()) != Some(viewport.size());
 
+        // The pixels may have changed with the window.
+        if self.surroundings.replace(viewport.size()) != Some(viewport.size()) {
+            self.density.doubt();
+        }
+
+        self.density.wait();
         self.clock = goes_on.then_some(now);
-        goes_on || is_elsewhere
+        goes_on || self.density.is_pending()
     }
 
     /// Paints it with one pixel for each of the screen.
@@ -160,11 +223,13 @@ impl Actor {
     ) where
         R: image::Renderer<Handle = Handle> + Ask,
     {
-        if scale_factor.is_none() {
+        if scale_factor.is_some() {
+            self.density.settle();
+        } else {
             ask(renderer, square, &self.density);
         }
 
-        let density = scale_factor.or_else(|| self.density.get()).unwrap_or(1.0);
+        let density = scale_factor.unwrap_or_else(|| self.density.assume(1.0));
         let [red, green, blue, _] = text.into_rgba8();
 
         self.portrait.set_text_color(Rgb(red, green, blue));

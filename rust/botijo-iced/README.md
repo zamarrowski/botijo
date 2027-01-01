@@ -52,6 +52,8 @@ fn view(_: &()) -> Element<'_, Message> {
   latest in each `view`.
 - **`play`** is a task that makes the bot with that `id` do a one-off gesture, and **`enter`** is one
   for the first time that it is seen: `.enter(Gesture::Pop)`.
+- **In a `tooltip` it keeps still**, because iced draws what is in there but never tells it the time.
+  In a `hover` or a `float` it is alive.
 
 A bot asks for another frame only while it has something left to do. Living ones always have, so for
 an app that rests, let them move only under the pointer with `.animate(Animate::Hover)`, or not at

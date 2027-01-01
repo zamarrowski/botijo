@@ -31,6 +31,9 @@ use crate::{
 /// It takes a square of its [`size`](Self::size) in the layout. Jumps and
 /// shadows may be painted a bit out of it, over what is around.
 ///
+/// In a `tooltip` it keeps still, because iced draws what is in there but never
+/// tells it the time.
+///
 /// To make it do something, give it an [`id`](Self::id) and
 /// [`play`](crate::play) a gesture.
 #[derive(Clone, Debug)]
@@ -218,18 +221,6 @@ impl<Message> Botijo<Message> {
     }
 }
 
-/// The canvas: the largest square in the middle of what the layout gave it.
-fn square_in(bounds: Rectangle) -> Rectangle {
-    let side = bounds.width.min(bounds.height);
-
-    Rectangle {
-        x: bounds.center_x() - side / 2.0,
-        y: bounds.center_y() - side / 2.0,
-        width: side,
-        height: side,
-    }
-}
-
 fn is_press(event: &Event) -> bool {
     matches!(
         event,
@@ -259,6 +250,19 @@ impl<Message: Clone> Botijo<Message> {
         let side = self.options.size as f32;
 
         if side.is_finite() { side.max(0.0) } else { 0.0 }
+    }
+
+    /// The canvas, in the middle of what the layout gave it. That can be more
+    /// than it asked for, as in a `button` that has a size of its own.
+    fn square_in(&self, bounds: Rectangle) -> Rectangle {
+        let side = self.side().min(bounds.width).min(bounds.height);
+
+        Rectangle {
+            x: bounds.center_x() - side / 2.0,
+            y: bounds.center_y() - side / 2.0,
+            width: side,
+            height: side,
+        }
     }
 
     /// The options of a bot that lives in that square.
@@ -297,7 +301,6 @@ impl<Message: Clone> Botijo<Message> {
     ) {
         let is_over = cursor.is_over(square) && !shell.is_event_captured();
 
-        actor.is_finger_gone = false;
         actor.feel(cursor, square);
 
         if is_press(event) && is_over {
@@ -365,8 +368,9 @@ where
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
-        let square = square_in(layout.bounds());
+        let square = self.square_in(layout.bounds());
         let part = tree.state.downcast_mut::<RefCell<Part>>().get_mut();
+        let cursor = part.notice(event, cursor);
 
         if let Event::Window(window::Event::RedrawRequested(now)) = event {
             if !square.intersects(viewport) {
@@ -387,10 +391,12 @@ where
                     self.feel(actor, event, square, cursor, shell);
                 }
                 Event::Window(window::Event::Rescaled(density)) => actor.rescale(*density),
-                _ => return,
+                _ => {}
             }
 
-            if actor.bot().is_awake() {
+            // Nobody tells when the answer about the pixels comes, so any event
+            // will do.
+            if actor.needs_frame() {
                 shell.request_redraw();
             }
         }
@@ -404,10 +410,14 @@ where
         style: &renderer::Style,
         layout: Layout<'_>,
         _: mouse::Cursor,
-        _: &Rectangle,
+        viewport: &Rectangle,
     ) {
-        let square = square_in(layout.bounds());
+        let square = self.square_in(layout.bounds());
         let mut part = tree.state.downcast_ref::<RefCell<Part>>().borrow_mut();
+
+        if !part.start_drawing() && square.intersects(viewport) {
+            part.pose(self.options_in(square));
+        }
 
         if let Some(actor) = part.actor() {
             actor.paint(renderer, square, style.text_color, self.scale_factor);
@@ -422,7 +432,7 @@ where
         _: &Rectangle,
         _: &Renderer,
     ) -> mouse::Interaction {
-        if self.on_press.is_some() && cursor.is_over(square_in(layout.bounds())) {
+        if self.on_press.is_some() && cursor.is_over(self.square_in(layout.bounds())) {
             mouse::Interaction::Pointer
         } else {
             mouse::Interaction::default()

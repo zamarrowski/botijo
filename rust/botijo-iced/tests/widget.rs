@@ -7,16 +7,23 @@ use std::{
 
 use botijo_iced::{Animate, Botijo, Gesture, Shape, State, botijo, play};
 use iced::{
-    Background, Color, Element, Event, Point, Rectangle, Size, Task, Transformation, Vector,
+    Background, Color, Element, Event, Font, Pixels, Point, Rectangle, Size, Task, Theme,
+    Transformation, Vector,
     advanced::{
         clipboard,
         image::{self, Allocation, Error, Handle, Image},
         mouse::{self, Cursor},
         renderer::{self, Quad},
+        text,
     },
     futures::executor::block_on_stream,
     touch::{self, Finger},
-    widget::{column, mouse_area, opaque, space, stack},
+    widget::{
+        button, column, mouse_area, opaque,
+        pane_grid::{self, Axis, Content, DragEvent, PaneGrid, TitleBar},
+        scrollable, space, stack,
+        tooltip::{Position, Tooltip},
+    },
     window::{self, RedrawRequest},
 };
 use iced_runtime::{
@@ -35,6 +42,7 @@ const OVER: Point = Point::new(40.0, 40.0);
 struct Paper {
     painted: Vec<(Handle, Rectangle)>,
     loaded: RefCell<usize>,
+    questions: usize,
 }
 
 impl renderer::Renderer for Paper {
@@ -71,9 +79,37 @@ impl image::Renderer for Paper {
     }
 }
 
+/// Some widgets want it, even if they have nothing to write.
+impl text::Renderer for Paper {
+    type Font = Font;
+    type Paragraph = ();
+    type Editor = ();
+
+    const ICON_FONT: Font = Font::DEFAULT;
+    const CHECKMARK_ICON: char = ' ';
+    const ARROW_DOWN_ICON: char = ' ';
+    const SCROLL_UP_ICON: char = ' ';
+    const SCROLL_DOWN_ICON: char = ' ';
+    const SCROLL_LEFT_ICON: char = ' ';
+    const SCROLL_RIGHT_ICON: char = ' ';
+    const ICED_LOGO: char = ' ';
+
+    fn default_font(&self) -> Font {
+        Font::DEFAULT
+    }
+    fn default_size(&self) -> Pixels {
+        Pixels(16.0)
+    }
+    fn fill_paragraph(&mut self, (): &(), _: Point, _: Color, _: Rectangle) {}
+    fn fill_editor(&mut self, (): &(), _: Point, _: Color, _: Rectangle) {}
+    fn fill_text(&mut self, _: text::Text, _: Point, _: Color, _: Rectangle) {}
+}
+
 #[cfg(feature = "wgpu")]
 impl iced_wgpu::primitive::Renderer for Paper {
-    fn draw_primitive(&mut self, _: Rectangle, _: impl iced_wgpu::Primitive) {}
+    fn draw_primitive(&mut self, _: Rectangle, _: impl iced_wgpu::Primitive) {
+        self.questions += 1;
+    }
 }
 
 /// An app that runs by hand, one frame at a time.
@@ -106,7 +142,7 @@ impl<Message> Frame<Message> {
     }
 }
 
-type Scene<'a, Message> = Element<'a, Message, (), Paper>;
+type Scene<'a, Message> = Element<'a, Message, Theme, Paper>;
 
 impl App {
     fn new() -> Self {
@@ -122,7 +158,7 @@ impl App {
     fn with_ui<'a, Message: 'a, T>(
         &mut self,
         scene: impl Into<Scene<'a, Message>>,
-        run: impl FnOnce(&mut UserInterface<'a, Message, (), Paper>, &mut Self) -> T,
+        run: impl FnOnce(&mut UserInterface<'a, Message, Theme, Paper>, &mut Self) -> T,
     ) -> T {
         let cache = std::mem::take(&mut self.cache);
         let mut ui = UserInterface::build(scene, self.window, cache, &mut self.paper);
@@ -148,7 +184,7 @@ impl App {
                 ui.update(&events, app.cursor, &mut app.paper, &mut clipboard::Null, &mut messages);
             let style = renderer::Style { text_color: Color::BLACK };
 
-            ui.draw(&mut app.paper, &(), &style, app.cursor);
+            ui.draw(&mut app.paper, &Theme::Light, &style, app.cursor);
 
             let user_interface::State::Updated { redraw_request, .. } = state else {
                 panic!("bots never ask for a new ui")
@@ -171,6 +207,14 @@ impl App {
         self.frame(&[], bot.clone())
     }
 
+    /// Whether it stops asking for frames sooner or later.
+    fn rests<'a, Message: 'a, T: Into<Scene<'a, Message>>>(
+        &mut self,
+        scene: impl Fn() -> T,
+    ) -> bool {
+        (0..600).any(|_| self.frame(&[], scene()).is_resting)
+    }
+
     fn point<Message: Clone>(&mut self, at: Point, bot: &Botijo<Message>) -> Frame<Message> {
         self.cursor = Cursor::Available(at);
         self.frame(&[moved(at)], bot.clone())
@@ -187,6 +231,18 @@ fn pressed() -> Event {
 
 fn released() -> Event {
     Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
+}
+
+/// What a finger does when it touches the window for a moment.
+fn tap(position: Point) -> [Event; 3] {
+    let id = Finger(0);
+
+    [
+        touch::Event::FingerPressed { id, position },
+        touch::Event::FingerMoved { id, position },
+        touch::Event::FingerLifted { id, position },
+    ]
+    .map(Event::Touch)
 }
 
 fn calm(name: &str) -> Botijo<()> {
@@ -226,6 +282,24 @@ fn should_take_only_its_canvas_in_the_layout() {
     // Almost a third of its size on each side, for jumps.
     assert!((ada.x + 29.0).abs() < 0.1 && (ada.width - 154.0).abs() < 0.1);
     assert!((bob.y - 84.0).abs() < 0.1 && (bob.height - 64.0).abs() < 0.1);
+}
+
+#[test]
+fn should_keep_its_size_in_a_widget_that_stretches_things() {
+    let bot = || calm("ada").size(40);
+    let loose = App::new().frame(&[], column![bot()]).painted[0].1;
+    let stretched: [Scene<'_, ()>; 3] = [
+        button(bot()).width(200).height(100).into(),
+        scrollable(bot()).width(200).height(100).into(),
+        stack![bot()].width(200).height(100).into(),
+    ];
+
+    for scene in stretched {
+        let painted = App::new().frame(&[], scene).painted[0].1;
+
+        assert_eq!(painted.size(), loose.size());
+        assert!(painted.center().distance(Point::new(100.0, 50.0)) < 0.1, "in the middle");
+    }
 }
 
 #[test]
@@ -286,6 +360,17 @@ fn should_ask_for_one_more_frame_when_the_pixels_may_have_changed() {
 
     assert!(!app.frame(&[rescaled], calm("ada")).is_resting);
     assert!(app.show(1, &calm("ada")).is_resting);
+}
+
+#[test]
+fn should_not_insist_to_a_renderer_that_throws_questions_away() {
+    let mut app = App::new();
+
+    for _ in 0..5 {
+        app.frame(&[], column(["ada", "bob", "eve", "joe"].map(|name| calm(name).into())));
+    }
+
+    assert!(app.paper.questions <= 1, "{} warnings", app.paper.questions);
 }
 
 /// Does what iced does with a task, and returns whether it asked for a frame.
@@ -441,6 +526,144 @@ fn should_forget_a_finger_that_has_gone() {
     app.frame(&[Event::Touch(touch::Event::FingerLifted { id, position })], bot.clone());
 
     assert!(app.show(600, &bot).is_resting);
+}
+
+#[test]
+fn should_not_feel_a_tap_from_before_it_was_there() {
+    let mut app = App::new();
+    let bot = calm("ada").size(96).interactive(true);
+
+    app.cursor = Cursor::Available(OVER);
+    app.frame::<()>(&tap(OVER), button(space().width(80).height(80)).on_press(()));
+
+    assert!(app.rests(|| bot.clone()));
+    assert!(!app.point(OVER, &bot).is_resting, "a mouse is another thing");
+}
+
+#[test]
+fn should_not_feel_a_tap_from_while_it_was_out_of_sight() {
+    let mut app = App::new();
+    let bot = calm("ada").size(96).interactive(true);
+    let at = |top: f32| column![space().height(top), bot.clone()];
+
+    app.cursor = Cursor::Available(OVER);
+    app.frame(&[], at(1.0));
+    app.frame(&tap(OVER), at(WINDOW.height));
+
+    assert!(app.rests(|| at(1.0)));
+
+    app.frame(&[moved(OVER)], at(WINDOW.height));
+    assert!(!app.frame(&[], at(1.0)).is_resting, "a mouse is still there");
+}
+
+#[test]
+fn should_not_feel_a_tap_on_what_covers_it() {
+    let bot = calm("ada").size(96).interactive(true);
+    let scene = |is_covered: bool| {
+        let cover = is_covered.then(|| button(space().width(200).height(200)).on_press(()));
+
+        stack![bot.clone()].push(cover)
+    };
+    let touches = tap(OVER).to_vec();
+    // X11 also tells about a finger as if it were a mouse.
+    let moves = touches.iter().cloned().flat_map(|touch| [moved(OVER), touch]).collect();
+
+    for events in [touches, moves] {
+        let mut app = App::new();
+
+        app.cursor = Cursor::Available(OVER);
+        app.frame(&[], scene(true));
+        assert_eq!(app.frame(&events, scene(true)).messages.len(), 1);
+
+        assert!(app.rests(|| scene(false)));
+    }
+}
+
+type Panes = pane_grid::State<Option<Botijo<DragEvent>>>;
+
+/// Panes that can be dragged, each with a bot or with nothing.
+fn grid(panes: &Panes) -> Scene<'_, DragEvent> {
+    PaneGrid::new(panes, |_, bot, _| {
+        Content::new(column![].push(bot.clone())).title_bar(TitleBar::new(space().height(20)))
+    })
+    .on_drag(|event| event)
+    .into()
+}
+
+/// Shows a bot in a pane for some frames and then drags it with a finger over
+/// its neighbour, which takes its place. Returns what was seen on the way.
+fn drag(app: &mut App, bot: Botijo<DragEvent>, frames: usize) -> (Panes, Frame<DragEvent>) {
+    let (mut panes, full) = pane_grid::State::new(Some(bot));
+    let (empty, _) = panes.split(Axis::Vertical, full, None).expect("room for another pane");
+    let to = Point::new(440.0, 60.0);
+    let [press, _, lift] = tap(to);
+
+    app.cursor = Cursor::Available(Point::new(200.0, 10.0));
+    (0..frames).for_each(|_| _ = app.frame(&[], grid(&panes)));
+    app.frame(&[press], grid(&panes));
+    app.cursor = Cursor::Available(to);
+
+    let dragged = app.frame(&[], grid(&panes));
+    let dropped = app.frame(&[lift], grid(&panes)).messages;
+
+    assert!(matches!(dropped[..], [DragEvent::Dropped { .. }]), "{dropped:?}");
+    panes.swap(full, empty);
+    (panes, dragged)
+}
+
+#[test]
+fn should_be_seen_in_a_pane_that_someone_drags() {
+    let mut app = App::new();
+    let bot = botijo("ada").scale_factor(1.0).size(96).enter(Gesture::Pop);
+    let whole = App::new().show(1, &bot.clone().animate(Animate::Never));
+    // iced forgets what is in its panes the first time that it sees them again.
+    let (panes, dragged) = drag(&mut app, bot, 1);
+
+    assert!(dragged.picture() == whole.picture(), "it should be there, and still");
+
+    // Now it comes to life.
+    let born = app.frame(&[], grid(&panes));
+
+    assert!(area(born.picture()) * 2 < area(whole.picture()));
+}
+
+#[test]
+fn should_stay_as_it_was_while_someone_drags_its_pane() {
+    let bot = botijo("ada").animate(Animate::Hover).enter(Gesture::Hop);
+    let still = App::new().show(1, &bot.clone().animate(Animate::Never));
+    let (_, dragged) = drag(&mut App::new(), bot, 5);
+
+    assert!(dragged.picture() != still.picture(), "it was in the middle of a jump");
+}
+
+#[test]
+fn should_not_feel_the_finger_that_dragged_its_pane() {
+    let mut app = App::new();
+    let bot = botijo("ada").animate(Animate::Hover).interactive(true).size(96);
+    let (panes, _) = drag(&mut app, bot, 5);
+
+    assert!(app.rests(|| grid(&panes)));
+}
+
+/// Shows a bot in the tooltip of something that is under the pointer.
+fn hint(app: &mut App, bot: Botijo<()>) -> Frame<()> {
+    app.cursor = Cursor::Available(OVER);
+    app.frame(&[moved(OVER)], Tooltip::new(space().width(80).height(80), bot, Position::Bottom))
+}
+
+#[test]
+fn should_be_seen_in_a_tooltip() {
+    let mut app = App::new();
+    let bot = |state: State| botijo("ada").state(state).scale_factor(1.0);
+
+    for state in [State::Idle, State::Sleeping, State::Sleeping] {
+        let frame = hint(&mut app, bot(state));
+        let still = App::new().show(1, &bot(state).animate(Animate::Never));
+
+        assert_eq!(frame.painted.len(), 1, "{state:?}");
+        assert!(frame.painted[0].1.center().y > 80.0, "{state:?}");
+        assert!(frame.picture() == still.picture(), "{state:?}");
+    }
 }
 
 #[test]
