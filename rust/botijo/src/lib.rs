@@ -64,6 +64,6 @@ pub use crate::{
 };
 
 /// Its examples have to work too.
-#[cfg(all(doctest, feature = "paint"))]
+#[cfg(all(doctest, feature = "terminal"))]
 #[doc = include_str!("../README.md")]
 struct Readme;

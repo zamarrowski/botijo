@@ -6,7 +6,7 @@ message, in a sidebar or as the large face of an assistant. The same name gives 
 bot here and on the web.
 
 ```bash
-cargo add botijo-gpui
+cargo add --git https://github.com/zamarrowski/botijo botijo-gpui
 ```
 
 ## One more element
@@ -102,10 +102,14 @@ let ada = Options::new("ada").color(rgb_of(gpui::rgb(0x3b6cff)));
 
 ## Which gpui
 
-| Your app has | In your `Cargo.toml`                                                                   |
-| ------------ | -------------------------------------------------------------------------------------- |
-| gpui 0.2     | `botijo-gpui = "0.1"`                                                                  |
-| gpui 0.3     | `botijo-gpui = { version = "0.1", default-features = false, features = ["gpui-0-3"] }` |
+It works with gpui 0.2. If your app has gpui 0.3, say so in your `Cargo.toml`:
+
+```toml
+[dependencies.botijo-gpui]
+git = "https://github.com/zamarrowski/botijo"
+default-features = false
+features = ["gpui-0-3"]
+```
 
 gpui 0.3.0 needs Rust 1.100, although it does not say so.
 

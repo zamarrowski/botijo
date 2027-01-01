@@ -5,22 +5,22 @@ This is [botijo](https://github.com/zamarrowski/botijo) in Rust: the same name g
 same bot here and on the web, and it moves the same.
 
 ```bash
-cargo add botijo
+cargo add --git https://github.com/zamarrowski/botijo botijo
 ```
 
-This crate knows nothing about windows or terminals. It gives you a living bot as pixels,
-as SVG or as plain shapes, and you put it wherever you want. For some places that is done
-already:
+This crate gives you a living bot as pixels, as characters, as SVG or as plain shapes, and
+you put it wherever you want. For some places that is done already:
 
-| You write                      | You want                                 |
-| ------------------------------ | ---------------------------------------- |
-| A terminal app with ratatui    | [`botijo-ratatui`](../botijo-ratatui)    |
-| An app with gpui               | [`botijo-gpui`](../botijo-gpui)          |
-| An app with egui               | [`botijo-egui`](../botijo-egui)          |
-| An app with iced               | [`botijo-iced`](../botijo-iced)          |
-| With any other GUI or an engine | This one, and its [pixels](#pixels)     |
-| A server, a file or an e-mail  | This one, and its [SVG](#svg)            |
-| Nothing, you are in a shell    | [`botijo-cli`](../botijo-cli)            |
+| You write                       | You want                                    |
+| ------------------------------- | ------------------------------------------- |
+| A terminal app with ratatui     | [`botijo-ratatui`](../botijo-ratatui)       |
+| An app with gpui                | [`botijo-gpui`](../botijo-gpui)             |
+| An app with egui                | [`botijo-egui`](../botijo-egui)             |
+| An app with iced                | [`botijo-iced`](../botijo-iced)             |
+| With any other GUI or an engine | This one, and its [pixels](#pixels)         |
+| For a terminal in your own way  | This one, and its [characters](#characters) |
+| A server, a file or an e-mail   | This one, and its [SVG](#svg)               |
+| Nothing, you are in a shell     | [`botijo-cli`](../botijo-cli)               |
 
 ## Alive
 
@@ -79,6 +79,25 @@ if let Some(picture) = portrait.paint(192) {
 - Pixels are RGBA, multiplied by their alpha. `straight()` gives them as they are.
 - For a single drawing, use a `Painter`. With the `png` feature, a picture turns into a
   file.
+
+## Characters
+
+With the `terminal` feature, a drawing turns into text with colours. `Profile` finds out
+which characters and how many colours a terminal has.
+
+```rust
+use botijo::{Bot, Options, terminal::{CellPainter, Profile}};
+
+let mut painter = CellPainter::new().profile(&Profile::from_env());
+let mut bot = Bot::new(Options::new("ada").size(painter.size_in(24, 12)));
+
+// On each frame:
+bot.advance(1.0 / 30.0);
+
+let cells = painter.paint(&bot.drawing(), 24, 12); // Columns and rows.
+
+print!("{cells}"); // Or give each one to the library that draws your screen.
+```
 
 ## SVG
 
@@ -155,6 +174,7 @@ let options = Options::new("ada").shape(mouse).state(focused);
 ## Features
 
 - `paint` (on by default): pixels.
+- `terminal`: characters.
 - `png`: pictures as files.
 - `serde`: options from JSON and the like, with the names of the web.
 
