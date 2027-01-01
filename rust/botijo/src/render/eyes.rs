@@ -201,11 +201,18 @@ struct Layout {
     size: f64,
 }
 
+/// How many times bigger than drawn the eyes of a body are, before they grow.
+pub(crate) fn scale_of(rig: &Rig) -> f64 {
+    let boost = if rig.small { SMALL_BOOST } else { 1.0 };
+
+    (rig.figure.mold.room + ROOMY) / (ROOMY * 2.0) * boost
+}
+
 impl Layout {
     fn of(rig: &Rig, body: &Body, pose: &Pose, extents: [Point; 2]) -> Self {
         let mold = &rig.figure.mold;
         let room = mold.room;
-        let scale = ((room + ROOMY) / (ROOMY * 2.0)) * if rig.small { SMALL_BOOST } else { 1.0 };
+        let scale = scale_of(rig);
         let turn = (f64::from(mold.sides) * pose.roll).cos();
         let face = [mold.face[0], mold.face[1] * turn - LIFT * scale];
         let width = extents[0][0].max(extents[1][0]);

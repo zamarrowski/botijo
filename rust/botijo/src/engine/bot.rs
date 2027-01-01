@@ -257,6 +257,10 @@ impl Bot {
     /// After more than a second, it goes on as if only one had passed, since
     /// nobody was watching.
     pub fn advance(&mut self, seconds: f64) -> bool {
+        if self.is_still() {
+            return false;
+        }
+
         let seconds = clamp(seconds, 0.0, LONGEST_FRAME);
         let count = (seconds / LONGEST_STEP).ceil().max(1.0);
 

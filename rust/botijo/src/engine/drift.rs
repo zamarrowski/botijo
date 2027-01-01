@@ -1,22 +1,22 @@
-use crate::{drawing::Drawing, motion::pose::Channel};
+use crate::{drawing::Drawing, motion::pose::Channel, render::eyes::scale_of};
 
 /// How far each channel takes the point of a bot that it moves the most, in
-/// units of its canvas. The channels of the eyes are not here: their outlines
-/// tell.
+/// units of its canvas and however stretched it is. The channels of the eyes
+/// are not here: their outlines tell.
 const REACH: [(Channel, f64); 16] = [
     (Channel::X, 1.0),
     (Channel::Y, 1.0),
     (Channel::Float, 1.0),
-    (Channel::Tilt, 1.0),
-    (Channel::Roll, 56.0),
-    (Channel::Squash, 93.0),
-    (Channel::Puff, 94.0),
+    (Channel::Tilt, 1.25),
+    (Channel::Roll, 82.0),
+    (Channel::Squash, 96.0),
+    (Channel::Puff, 96.0),
     (Channel::Sag, 8.0),
     (Channel::Melt, 16.0),
     (Channel::Ripple, 3.2),
     (Channel::Sway, 2.3),
-    (Channel::Yaw, 40.0),
-    (Channel::Pitch, 40.0),
+    (Channel::Yaw, 42.0),
+    (Channel::Pitch, 45.0),
     (Channel::Grow, 13.0),
     (Channel::Glint, 3.0),
     (Channel::Glow, 10.0),
@@ -66,7 +66,8 @@ impl Drawing {
             .zip(old.gaze.iter().flatten())
             .map(|([x, y], [old_x, old_y])| (x - old_x).abs() + (y - old_y).abs())
             .fold(0.0, f64::max);
+        let zoom = self.pose.grow.max(before.pose.grow) * scale_of(&self.rig);
 
-        body + pose + eyes
+        body + pose + eyes * zoom
     }
 }
