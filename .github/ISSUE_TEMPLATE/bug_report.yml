@@ -33,8 +33,8 @@ body:
     id: version
     attributes:
       label: botijo version
-      description: Output of `npm ls botijo`.
-      placeholder: '0.1.0'
+      description: Output of `npm ls botijo`, or of `cargo tree` in Rust.
+      placeholder: '0.4.1'
     validations:
       required: true
 
@@ -53,6 +53,9 @@ body:
         - recordBotijo
         - Voice input (botijo/audio)
         - The URL (botijo/server)
+        - Rust, in a terminal (botijo-cli or botijo-ratatui)
+        - Rust, in a native app (botijo-gpui, botijo-egui or botijo-iced)
+        - Rust, anywhere else (the botijo crate)
         - Playground or documentation
     validations:
       required: true
@@ -61,7 +64,9 @@ body:
     id: framework
     attributes:
       label: Versions of the framework around it
-      description: React, Vue, Svelte, Solid or Preact, and Next, Nuxt, Vite or whatever you build with.
+      description: |
+        React, Vue, Svelte, Solid or Preact, and Next, Nuxt, Vite or whatever you build with.
+        In Rust, ratatui, gpui, egui or iced, and Rust itself.
       placeholder: 'React 19.3, Next 16'
     validations:
       required: false
@@ -69,7 +74,7 @@ body:
   - type: input
     id: browser
     attributes:
-      label: Browser and OS
+      label: Browser or terminal, and OS
       placeholder: 'Safari 26 on iOS 26'
     validations:
       required: true
@@ -78,7 +83,7 @@ body:
     id: logs
     attributes:
       label: Console output
-      description: Anything the console says, such as a hydration warning.
+      description: Anything the console says, such as a hydration warning or a panic.
       render: shell
     validations:
       required: false

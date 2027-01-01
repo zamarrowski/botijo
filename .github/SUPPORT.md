@@ -2,6 +2,8 @@
 
 - [Read the API guide](https://zamarrowski.github.io/botijo/docs/) to choose an
   entry point and install the library.
+- [Read the guide for Rust](https://github.com/zamarrowski/botijo/tree/main/rust) to
+  bring botijos to a terminal or to a native app.
 - [Try the playground](https://zamarrowski.github.io/botijo/#make) to explore
   states and colours, copy code or download an SVG.
 - [Search issues](https://github.com/zamarrowski/botijo/issues) for previous
