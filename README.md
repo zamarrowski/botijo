@@ -9,10 +9,13 @@
 
 <p align="center">
   Animated SVG avatars for React, Vue, Svelte, Solid, Preact and plain JavaScript.<br>
+  In Rust too, for terminals and native apps.<br>
   One shape. Two eyes. The rest is how they move.
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/botijo"><img src="https://img.shields.io/npm/v/botijo?color=3b6cff" alt="Version on npm"></a>
+  <a href="https://crates.io/crates/botijo"><img src="https://img.shields.io/crates/v/botijo?color=3b6cff" alt="Version on crates.io"></a>
   <a href="https://github.com/zamarrowski/botijo/actions/workflows/ci.yml"><img src="https://github.com/zamarrowski/botijo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/zamarrowski/botijo/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-3b6cff" alt="MIT license"></a>
 </p>
@@ -43,6 +46,8 @@ import { Botijo } from 'botijo/react'
 ```bash
 npm i botijo
 ```
+
+Rust has [crates for terminals and native apps](#in-rust), which begin with `cargo add botijo`.
 
 Prefer to inspect the code and build it yourself? Clone the repository, run
 `npm ci` and `npm pack`, then install the resulting `.tgz` in your app. You can also
