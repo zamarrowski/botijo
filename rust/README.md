@@ -17,11 +17,11 @@ Anything else that can show a picture only needs `botijo`. There are examples wi
 
 ## Add them
 
-They are not on crates.io yet, so they come from the repository:
+They are on [crates.io](https://crates.io/search?q=botijo):
 
 ```sh
-cargo add --git https://github.com/zamarrowski/botijo botijo botijo-ratatui
-cargo install --git https://github.com/zamarrowski/botijo botijo-cli
+cargo add botijo botijo-ratatui
+cargo install botijo-cli
 ```
 
 They need Rust 1.88, and egui needs 1.95.

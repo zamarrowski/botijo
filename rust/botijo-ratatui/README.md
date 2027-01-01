@@ -8,7 +8,7 @@ state is a bot that is alive.
 ## Add it
 
 ```sh
-cargo add --git https://github.com/zamarrowski/botijo botijo botijo-ratatui
+cargo add botijo botijo-ratatui
 ```
 
 It works with ratatui 0.30.
@@ -94,7 +94,7 @@ Ghostty and kitty can show pictures among the text. With the feature `pixels`, b
 sharp there as in a web page, even in very few cells:
 
 ```sh
-cargo add --git https://github.com/zamarrowski/botijo botijo-ratatui --features pixels
+cargo add botijo-ratatui --features pixels
 ```
 
 ```rust

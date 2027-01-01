@@ -1,6 +1,8 @@
 [package]
 name = "botijo-egui"
 description = "Living botijo avatars for egui"
+keywords = ["egui", "avatar", "agent", "animation", "widget"]
+categories = ["gui", "graphics"]
 version.workspace = true
 edition.workspace = true
 rust-version = "1.95"

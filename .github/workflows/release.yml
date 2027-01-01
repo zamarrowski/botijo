@@ -49,6 +49,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+      - name: Tell what has changed since the last one on npm
+        run: |
+          last=$(gh release list --json tagName --jq 'map(.tagName | select(startswith("v")))[0] // ""')
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes ${last:+--notes-start-tag "$last"}
         env:
           GH_TOKEN: ${{ github.token }}

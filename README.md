@@ -301,7 +301,7 @@ ada.paint(192); // Its picture, 192 pixels wide and high, if it has changed
 You can also meet them in your shell:
 
 ```bash
-cargo install --git https://github.com/zamarrowski/botijo botijo-cli
+cargo install botijo-cli
 botijo ada
 ```
 

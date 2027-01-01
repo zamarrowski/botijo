@@ -1,6 +1,8 @@
 [package]
 name = "botijo-iced"
 description = "Living botijo avatars for iced"
+keywords = ["iced", "avatar", "agent", "animation", "widget"]
+categories = ["gui", "graphics"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

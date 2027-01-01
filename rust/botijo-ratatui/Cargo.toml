@@ -1,6 +1,8 @@
 [package]
 name = "botijo-ratatui"
 description = "Living botijo avatars for ratatui"
+keywords = ["ratatui", "tui", "avatar", "agent", "widget"]
+categories = ["command-line-interface", "graphics"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

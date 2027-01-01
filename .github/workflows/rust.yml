@@ -47,6 +47,9 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
+      - name: Check that every crate has all it needs to be published
+        run: cargo +stable package --locked --no-verify --workspace --exclude botijo-window
+
       - name: Check that macOS and Windows can build it
         run: |
           rustup target add --toolchain stable aarch64-apple-darwin x86_64-pc-windows-msvc

@@ -5,7 +5,7 @@ This is [botijo](https://github.com/zamarrowski/botijo) in Rust: the same name g
 same bot here and on the web, and it moves the same.
 
 ```bash
-cargo add --git https://github.com/zamarrowski/botijo botijo
+cargo add botijo
 ```
 
 This crate gives you a living bot as pixels, as characters, as SVG or as plain shapes, and

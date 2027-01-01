@@ -1,6 +1,8 @@
 [package]
 name = "botijo-cli"
 description = "Living avatars for the terminal, and SVG and PNG files of them"
+keywords = ["avatar", "agent", "terminal", "animation", "svg"]
+categories = ["command-line-utilities", "graphics"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,7 +14,7 @@ readme = "README.md"
 
 [dependencies]
 botijo = { workspace = true, features = ["png", "terminal"] }
-botijo-ratatui = { version = "0.1.0", path = "../botijo-ratatui", features = ["pixels"] }
+botijo-ratatui = { workspace = true, features = ["pixels"] }
 lexopt = "0.3"
 ratatui = { version = "0.30.0", default-features = false, features = ["crossterm"] }
 

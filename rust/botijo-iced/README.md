@@ -15,7 +15,7 @@ shape, and its springs take it there.
 ## Add it
 
 ```sh
-cargo add --git https://github.com/zamarrowski/botijo botijo-iced
+cargo add botijo-iced
 ```
 
 It works with iced 0.14.

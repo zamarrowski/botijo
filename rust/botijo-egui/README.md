@@ -15,7 +15,7 @@ shape, and its springs take it there.
 ## Add it
 
 ```sh
-cargo add --git https://github.com/zamarrowski/botijo botijo-egui
+cargo add botijo-egui
 ```
 
 It works with egui 0.38, in eframe or in any other app that draws it, and with any renderer.

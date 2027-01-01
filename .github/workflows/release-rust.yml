@@ -1,0 +1,96 @@
+name: Release Rust
+
+# The crates have versions of their own, and so they have their own tags.
+on:
+  push:
+    tags: ['rust-v*']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: rust
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: rustup toolchain install stable --profile minimal
+
+      - name: Check that the tag matches the version of every crate
+        run: |
+          cargo +stable metadata --locked --no-deps --format-version 1 |
+            jq --exit-status --arg version "${GITHUB_REF_NAME#rust-v}" '
+              [.packages[] | .version, (.dependencies[] | select(.path).req | ltrimstr("^"))]
+              | all(. == $version)
+            '
+
+      - name: Find the crates that are not out yet
+        id: crates
+        run: |
+          version="${GITHUB_REF_NAME#rust-v}"
+          crates=$(
+            cargo +stable metadata --locked --no-deps --format-version 1 |
+              jq --raw-output '.packages[] | select(.publish == null).name'
+          )
+          pending=()
+          for crate in $crates; do
+            index="https://index.crates.io/${crate:0:2}/${crate:2:2}/$crate"
+            # If it cannot tell, cargo does, and never publishes one twice.
+            if ! curl --silent --fail --retry 3 "$index" |
+              jq --exit-status --arg version "$version" 'select(.vers == $version)' > /dev/null
+            then
+              pending+=(--package "$crate")
+            fi
+          done
+          echo "pending=${pending[*]}" | tee --append "$GITHUB_OUTPUT"
+
+      # The permission to publish lasts half an hour, so this goes first.
+      - name: Build them as they will go out
+        if: steps.crates.outputs.pending
+        run: |
+          read -ra pending <<< "$PENDING"
+          cargo +stable package --locked "${pending[@]}"
+        env:
+          PENDING: ${{ steps.crates.outputs.pending }}
+
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+        if: steps.crates.outputs.pending
+
+      - name: Publish them, each one after those it needs
+        if: steps.crates.outputs.pending
+        run: |
+          read -ra pending <<< "$PENDING"
+          cargo +stable publish --locked --no-verify "${pending[@]}"
+        env:
+          PENDING: ${{ steps.crates.outputs.pending }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  notes:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tell what has changed since the last crates
+        run: |
+          last=$(gh release list --json tagName --jq 'map(.tagName | select(startswith("rust-v")))[0] // ""')
+          # The latest release of the project is still the one on npm.
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --generate-notes ${last:+--notes-start-tag "$last"}
+        env:
+          GH_TOKEN: ${{ github.token }}

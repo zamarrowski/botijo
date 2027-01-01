@@ -3,7 +3,7 @@
 `botijo` brings living avatars to your terminal. The same name always gives the same bot.
 
 ```sh
-cargo install --git https://github.com/zamarrowski/botijo botijo-cli
+cargo install botijo-cli
 ```
 
 From a copy of the repository, `cargo install --path rust/botijo-cli`. To try it without

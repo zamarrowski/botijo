@@ -128,6 +128,35 @@ the matching version, for example `v0.2.0`. Pushing the tag to GitHub triggers
 the [release workflow](.github/workflows/release.yml), which publishes to npm
 and creates the GitHub release.
 
+### Crates
+
+The crates in `rust/` go to [crates.io](https://crates.io). They share a version, which is
+not that of the npm package, and their tags begin with `rust-v`.
+
+A workflow can only publish crates that are already there, so the first version goes out
+by hand. Make a token in your account on crates.io that can publish new crates, give it to
+`cargo login` and run this from `rust/`:
+
+```sh
+cargo publish -p botijo -p botijo-ratatui -p botijo-cli -p botijo-egui -p botijo-iced
+# Ten minutes later. Only five new crates can go out at once.
+cargo publish -p botijo-gpui
+```
+
+Then add a [trusted publisher](https://crates.io/docs/trusted-publishing) in the settings of
+each of the six: GitHub, `zamarrowski/botijo`, workflow `release-rust.yml`. Nobody needs the
+token any more, so revoke it.
+
+For subsequent releases, change the version in `rust/Cargo.toml`, also that of the crates in
+`[workspace.dependencies]`, and run `cargo update --workspace` from `rust/`. Wait for CI on
+the release commit, then tag it with the matching version, for example `rust-v0.2.0`. The
+[workflow](.github/workflows/release-rust.yml) builds the crates, publishes them and creates
+the GitHub release. If it fails half way, run it again and it goes on with those that are
+left.
+
+A version that is out stays there. It can be yanked, so that nobody new gets it, but not
+replaced.
+
 ## License
 
 By contributing you agree that your work is released under the [MIT license](LICENSE).

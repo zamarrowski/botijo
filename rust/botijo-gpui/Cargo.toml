@@ -1,6 +1,8 @@
 [package]
 name = "botijo-gpui"
 description = "Living botijo avatars for gpui"
+keywords = ["gpui", "avatar", "agent", "animation", "widget"]
+categories = ["gui", "graphics"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

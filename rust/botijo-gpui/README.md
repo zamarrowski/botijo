@@ -6,7 +6,7 @@ message, in a sidebar or as the large face of an assistant. The same name gives 
 bot here and on the web.
 
 ```bash
-cargo add --git https://github.com/zamarrowski/botijo botijo-gpui
+cargo add botijo-gpui
 ```
 
 ## One more element
