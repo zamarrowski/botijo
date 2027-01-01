@@ -25,7 +25,7 @@ mod render;
 mod svg;
 
 #[cfg(feature = "paint")]
-pub use crate::paint::{Painter, Picture};
+pub use crate::paint::{Painter, Picture, Portrait};
 pub use crate::{
     core::{
         color::Rgb,

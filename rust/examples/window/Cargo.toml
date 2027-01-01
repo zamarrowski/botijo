@@ -1,0 +1,17 @@
+[package]
+name = "botijo-window"
+description = "A window with a botijo in it, without any GUI library"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+botijo = { workspace = true }
+
+[lints]
+workspace = true

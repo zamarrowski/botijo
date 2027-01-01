@@ -1,0 +1,18 @@
+[package]
+name = "botijo-ratatui"
+description = "Living botijo avatars for ratatui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+[dependencies]
+botijo = { workspace = true }
+ratatui = "0.30.0"
+
+[lints]
+workspace = true

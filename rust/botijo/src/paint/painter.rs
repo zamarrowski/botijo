@@ -1,3 +1,5 @@
+use std::mem;
+
 use tiny_skia::{
     Color as Paint4, FillRule, GradientStop, Paint, Path, PathBuilder, Pixmap, Point as Place,
     RadialGradient, SpreadMode, Stroke, Transform,
@@ -94,8 +96,20 @@ impl Painter {
     /// The colour of the text around the bot. The eyes of a bot of glass are
     /// painted with it, as on the web. It is black unless you say otherwise.
     pub fn text_color(mut self, color: impl Into<Rgb>) -> Self {
-        self.text = color.into();
+        self.set_text_color(color);
         self
+    }
+
+    /// Changes that colour later on. Returns whether it is another one.
+    pub fn set_text_color(&mut self, color: impl Into<Rgb>) -> bool {
+        let color = color.into();
+
+        mem::replace(&mut self.text, color) != color
+    }
+
+    /// The last picture it painted. It is empty until there is one.
+    pub fn picture(&self) -> &Picture {
+        &self.picture
     }
 
     /// Paints a drawing whose canvas is that many pixels wide and high. The

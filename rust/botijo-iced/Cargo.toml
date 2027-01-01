@@ -1,0 +1,18 @@
+[package]
+name = "botijo-iced"
+description = "Living botijo avatars for iced"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+[dependencies]
+botijo = { workspace = true }
+iced = { version = "0.14.0", default-features = false, features = ["advanced", "image-without-codecs"] }
+
+[lints]
+workspace = true
