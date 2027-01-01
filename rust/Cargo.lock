@@ -962,7 +962,7 @@ dependencies = [
 
 [[package]]
 name = "botijo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "png 0.18.1",
  "serde",
@@ -972,7 +972,7 @@ dependencies = [
 
 [[package]]
 name = "botijo-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "botijo",
  "botijo-ratatui",
@@ -984,7 +984,7 @@ dependencies = [
 
 [[package]]
 name = "botijo-egui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "botijo",
  "eframe",
@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "botijo-gpui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "botijo",
  "gpui 0.2.2",
@@ -1003,7 +1003,7 @@ dependencies = [
 
 [[package]]
 name = "botijo-iced"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "botijo",
  "iced",
@@ -1015,7 +1015,7 @@ dependencies = [
 
 [[package]]
 name = "botijo-ratatui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "botijo",
  "png 0.18.1",
@@ -1026,7 +1026,7 @@ dependencies = [
 
 [[package]]
 name = "botijo-window"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "botijo",
  "softbuffer",

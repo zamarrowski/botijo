@@ -6,7 +6,7 @@ exclude = ["examples/bevy", "examples/gpui", "examples/slint"]
 default-members = ["botijo", "botijo-ratatui", "botijo-cli"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -16,8 +16,8 @@ homepage = "https://zamarrowski.github.io/botijo/"
 
 # They go out together, always with the version above.
 [workspace.dependencies]
-botijo = { version = "0.1.0", path = "botijo" }
-botijo-ratatui = { version = "0.1.0", path = "botijo-ratatui" }
+botijo = { version = "0.1.1", path = "botijo" }
+botijo-ratatui = { version = "0.1.1", path = "botijo-ratatui" }
 
 [workspace.lints.rust]
 future_incompatible = { level = "warn", priority = -1 }
