@@ -22,6 +22,8 @@ all-features = true
 default = ["paint"]
 ## Paints drawings into pixels, for windows and terminals.
 paint = []
+## Draws bots with characters, for anything that runs in a terminal.
+terminal = ["paint"]
 ## Saves pictures as PNG files.
 png = ["paint", "dep:png"]
 ## Reads and writes options, poses and drawings with serde, as the web does.

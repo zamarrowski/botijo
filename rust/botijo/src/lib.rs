@@ -2,9 +2,10 @@
 //! its own, the same one that [botijo](https://github.com/zamarrowski/botijo)
 //! draws on the web.
 //!
-//! This crate knows nothing about windows or terminals. It turns [`Options`]
-//! into a [`Drawing`] or into a living [`Bot`], and a drawing into SVG, into
-//! pixels or into plain [`Shapes`].
+//! This crate turns [`Options`] into a [`Drawing`] or into a living [`Bot`], and
+//! a drawing into SVG, into pixels, into characters for a terminal or into plain
+//! [`Shapes`]. It never opens a window nor reads a key. There are other crates
+//! that put bots in an app made with ratatui, gpui, egui or iced.
 
 mod core;
 mod drawing;
@@ -24,6 +25,8 @@ mod reading;
 mod render;
 pub mod server;
 mod svg;
+#[cfg(feature = "terminal")]
+pub mod terminal;
 
 #[cfg(feature = "paint")]
 pub use crate::paint::{Painter, Picture, Portrait};
