@@ -246,6 +246,8 @@ impl Profile {
         self.text = color_of("\x1b]10;").or(self.text);
 
         if let Some(name) = between(&replies, "\x1bP>|", &ENDS) {
+            // A terminal that was opened from tmux has its variables too.
+            self.tmux &= name.to_lowercase().starts_with("tmux");
             self.meet(name);
         }
 
@@ -352,6 +354,17 @@ mod tests {
         // A tmux that somebody opened in there.
         assert_eq!(inside("tmux-256color").colors, Colors::True);
         assert!(profile_of(&[("TERM", "screen"), ("TMUX", "x")]).questions().contains("\x1bP"));
+    }
+
+    #[test]
+    fn should_tell_tmux_from_a_terminal_opened_from_it() {
+        for (name, is_tmux) in [("tmux 3.6", true), ("kitty(0.46.0)", false)] {
+            let mut profile = profile_of(&[("TERM", "xterm-256color"), ("TMUX", "x")]);
+
+            assert!(profile.tmux);
+            profile.hear(format!("\x1bP>|{name}\x1b\\").as_bytes());
+            assert_eq!((profile.tmux, profile.pictures), (is_tmux, !is_tmux), "{name}");
+        }
     }
 
     #[test]
