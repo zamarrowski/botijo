@@ -2,7 +2,7 @@
 resolver = "3"
 # Windows need many crates, so those are only built when asked for by name.
 members = ["botijo", "botijo-*", "examples/*"]
-exclude = ["examples/bevy", "examples/slint"]
+exclude = ["examples/bevy", "examples/gpui", "examples/slint"]
 default-members = ["botijo", "botijo-ratatui", "botijo-cli"]
 
 [workspace.package]

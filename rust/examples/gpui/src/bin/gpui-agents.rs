@@ -5,10 +5,11 @@ use std::time::Duration;
 
 use botijo_gpui::{Animate, Badge, BotijoView, Color, Gesture, Options, Shape, State, botijo};
 use gpui::{
-    App, Application, Context, Div, Entity, FontWeight, Render, Rgba, ScrollHandle, SharedString,
+    App, Context, Div, Entity, FontWeight, Render, Rgba, ScrollHandle, SharedString,
     TitlebarOptions, Window, WindowAppearance, WindowBounds, WindowOptions, div, font, prelude::*,
     px, rgb, size,
 };
+use gpui_platform::application;
 
 /// Who is in the crew, and what for. Their looks come from their names.
 const CREW: [(&str, &str); 7] = [
@@ -469,14 +470,15 @@ impl Render for Crew {
 }
 
 fn main() {
-    Application::new().run(|cx: &mut App| {
+    application().run(|cx: &mut App| {
         let options = WindowOptions {
-            window_bounds: Some(WindowBounds::centered(size(px(1080.), px(720.)), cx)),
+            window_bounds: Some(WindowBounds::centered(None, size(px(1080.), px(720.)), cx)),
             titlebar: Some(TitlebarOptions { title: Some("Crew".into()), ..Default::default() }),
             ..Default::default()
         };
 
-        cx.open_window(options, |window, cx| cx.new(|cx| Crew::new(window, cx))).expect("a window");
+        cx.open_window(options, |window, cx| cx.new(|cx| Crew::new(window, cx)))
+            .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

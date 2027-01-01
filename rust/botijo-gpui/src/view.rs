@@ -401,5 +401,5 @@ pub(crate) fn side_of(options: &Options) -> Pixels {
     px(if size.is_finite() { size.max(0.0) } else { 0.0 })
 }
 
-#[cfg(all(test, feature = "gpui-0-2"))]
+#[cfg(test)]
 mod tests;

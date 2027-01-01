@@ -1,0 +1,22 @@
+[package]
+name = "botijo-gpui-demos"
+description = "Botijos in apps made with gpui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+# It has a workspace of its own, because `gpui_platform` and egui do not agree on the
+# version of a crate that both need.
+[workspace]
+
+[dependencies]
+botijo-gpui = { path = "../../botijo-gpui" }
+gpui = { version = "0.3.0", default-features = false }
+
+# What opens the windows. On a Mac, `runtime_shaders` saves you from installing Xcode.
+[dependencies.gpui_platform]
+version = "0.3.0"
+default-features = false
+features = ["font-kit", "runtime_shaders", "wayland", "x11"]

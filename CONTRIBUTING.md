@@ -82,7 +82,8 @@ The website shows bots that run on Rust. After a change in `rust/botijo` or in
 `site/src/rust/botijo.wasm` that it builds, so nobody else needs Rust to work on the
 website. The first time, run `rustup target add wasm32-unknown-unknown`.
 
-You need [Rust](https://rustup.rs) 1.88 or newer. Work from the `rust/` directory:
+You need [Rust](https://rustup.rs) 1.88 or newer, and the latest one for the crates that open
+windows. Work from the `rust/` directory:
 
 | Command                                     | Check                                          |
 | ------------------------------------------- | ---------------------------------------------- |
@@ -152,12 +153,13 @@ Then add a [trusted publisher](https://crates.io/docs/trusted-publishing) in the
 each of the six: GitHub, `zamarrowski/botijo`, workflow `release-rust.yml`. Nobody needs the
 token any more, so revoke it.
 
-For subsequent releases, change the version in `rust/Cargo.toml`, also that of the crates in
-`[workspace.dependencies]`, and run `cargo update --workspace` from `rust/`. Wait for CI on
-the release commit, then tag it with the matching version, for example `rust-v0.2.0`. The
-[workflow](.github/workflows/release-rust.yml) builds the crates, publishes them and creates
-the GitHub release. If it fails half way, run it again and it goes on with those that are
-left.
+For subsequent releases, change the version in `rust/Cargo.toml`, also that of the crates
+in `[workspace.dependencies]`, and run `cargo update --workspace` from each folder that
+has a `Cargo.lock`: `rust/`, `rust/page/` and some of `rust/examples/`. Wait for CI on the
+release commit, then tag it with the matching version, for example `rust-v0.2.0`. The
+[workflow](.github/workflows/release-rust.yml) builds the crates, publishes them and
+creates the GitHub release. If it fails half way, run it again and it goes on with those
+that are left.
 
 A version that is out stays there. It can be yanked, so that nobody new gets it, but not
 replaced.

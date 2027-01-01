@@ -4,10 +4,11 @@ use botijo_gpui::{
     Animate, BotijoView, Color, Finish, Gesture, Options, Shape, State, botijo, traits_of,
 };
 use gpui::{
-    AnyElement, App, Application, ClipboardItem, Context, Entity, FontWeight, Render, Rgba,
-    SharedString, Stateful, TitlebarOptions, Window, WindowAppearance, WindowBounds, WindowOptions,
-    div, prelude::*, px, rgb, size,
+    AnyElement, App, ClipboardItem, Context, Entity, FontWeight, Render, Rgba, SharedString,
+    Stateful, TitlebarOptions, Window, WindowAppearance, WindowBounds, WindowOptions, div,
+    prelude::*, px, rgb, size,
 };
+use gpui_platform::application;
 
 const LARGE: f64 = 300.0;
 const SMALL: f64 = 48.0;
@@ -398,15 +399,15 @@ impl Render for Gallery {
 }
 
 fn main() {
-    Application::new().run(|cx: &mut App| {
+    application().run(|cx: &mut App| {
         let options = WindowOptions {
-            window_bounds: Some(WindowBounds::centered(size(px(1240.), px(800.)), cx)),
+            window_bounds: Some(WindowBounds::centered(None, size(px(1240.), px(800.)), cx)),
             titlebar: Some(TitlebarOptions { title: Some("botijo".into()), ..Default::default() }),
             ..Default::default()
         };
 
         cx.open_window(options, |window, cx| cx.new(|cx| Gallery::new(window, cx)))
-            .expect("a window");
+            .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

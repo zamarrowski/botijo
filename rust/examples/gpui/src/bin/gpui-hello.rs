@@ -1,7 +1,8 @@
 //! The shortest app with a bot in it.
 
 use botijo_gpui::{Options, State, botijo};
-use gpui::{App, Application, Context, Render, Window, WindowOptions, div, prelude::*, white};
+use gpui::{App, Context, Render, Window, WindowOptions, div, prelude::*, white};
+use gpui_platform::application;
 
 struct Hello;
 
@@ -21,8 +22,8 @@ impl Render for Hello {
 }
 
 fn main() {
-    Application::new().run(|cx: &mut App| {
-        cx.open_window(WindowOptions::default(), |_, cx| cx.new(|_| Hello)).expect("a window");
+    application().run(|cx: &mut App| {
+        cx.open_window(WindowOptions::default(), |_, cx| cx.new(|_| Hello)).detach_and_log_err(cx);
         cx.activate(true);
     });
 }
