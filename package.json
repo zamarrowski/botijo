@@ -1,6 +1,6 @@
 {
   "name": "botijo",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Animated SVG avatars for React, Vue, Svelte, Solid, Preact and plain JavaScript. One shape, two eyes, 25 states and zero runtime dependencies.",
   "keywords": [
     "agent",
