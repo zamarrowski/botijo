@@ -616,14 +616,14 @@ dependencies = [
 
 [[package]]
 name = "botijo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "unicode-normalization",
 ]
 
 [[package]]
 name = "botijo-gpui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "botijo",
  "gpui",
