@@ -1,13 +1,5 @@
 //! From gpui 0.3 on, nothing is hovered from when people type until the pointer
-//! moves, and the pointer stays where a finger was. These tests need what it has
-//! to test with, and Rust 1.100:
-//!
-//! ```bash
-//! cargo test -p botijo-gpui --no-default-features \
-//!     --features gpui-0-3,gpui-0-3/test-support --test pointer
-//! ```
-
-extern crate gpui_0_3 as gpui;
+//! moves, and the pointer stays where a finger was.
 
 use std::time::Duration;
 

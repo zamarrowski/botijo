@@ -102,33 +102,31 @@ let ada = Options::new("ada").color(rgb_of(gpui::rgb(0x3b6cff)));
 
 ## Which gpui
 
-It works with gpui 0.2. If your app has gpui 0.3, say so in your `Cargo.toml`:
+It works with gpui 0.3, which needs Rust 1.100 although it does not say so. If your app has
+gpui 0.2, say so in your `Cargo.toml`:
 
 ```toml
 [dependencies.botijo-gpui]
-git = "https://github.com/zamarrowski/botijo"
+version = "0.1.0"
 default-features = false
-features = ["gpui-0-3"]
+features = ["gpui-0-2"]
 ```
 
-gpui 0.3.0 needs Rust 1.100, although it does not say so.
-
-gpui 0.2.2 brings an `xattr` that does not compile with the newest `libc`. An app that already
-builds has an older one in its `Cargo.lock`. A new app can go back to it with
-`cargo update -p libc --precise 0.2.189`. If Cargo says that some other crate needs a newer one,
-take that crate to its version before with the same command, and try again.
+That is for apps that already build. gpui 0.2 does not compile in new ones, with or without
+bots: it needs an `xattr` that fails with the newest `libc`. Apps from before have an older
+`libc` in their `Cargo.lock`, so take care when you update it.
 
 ## Demos
 
-From the `rust` folder of the repository:
+From [`rust/examples/gpui`](../examples/gpui) in the repository:
 
 ```bash
-cargo run --release -p botijo-gpui --example gpui-hello    # The shortest app with a bot.
-cargo run --release -p botijo-gpui --example gpui-gallery  # Everything they can be and do.
-cargo run --release -p botijo-gpui --example gpui-agents   # A crew at work. Talk to them.
+cargo run --release --bin gpui-hello    # The shortest app with a bot.
+cargo run --release --bin gpui-gallery  # Everything they can be and do.
+cargo run --release --bin gpui-agents   # A crew at work. Talk to them.
 ```
 
 On Linux they need the libraries that gpui does: `libfontconfig-dev`, `libwayland-dev`,
 `libxcb1-dev`, `libxkbcommon-dev` and `libxkbcommon-x11-dev` in Debian and Ubuntu.
 
-Rust 1.88 or newer. MIT.
+Rust 1.100 or newer. MIT.

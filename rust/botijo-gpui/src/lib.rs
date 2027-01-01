@@ -17,14 +17,16 @@
 //! }
 //! ```
 
-// With both of them, as in `--all-features`, this is a crate for gpui 0.2.
-#[cfg(all(feature = "gpui-0-3", not(feature = "gpui-0-2")))]
-extern crate gpui_0_3 as gpui;
-#[cfg(all(feature = "gpui-0-3", feature = "gpui-0-2"))]
-use gpui_0_3 as _;
+// Who asks for gpui 0.2 gets it, also if they forget to take the default away.
+#[cfg(feature = "gpui-0-2")]
+extern crate gpui_0_2 as gpui;
+
+// Then nobody uses gpui 0.3, and Cargo would complain about it.
+#[cfg(all(feature = "gpui-0-2", feature = "gpui-0-3"))]
+extern crate gpui as _;
 
 #[cfg(not(any(feature = "gpui-0-2", feature = "gpui-0-3")))]
-compile_error!("choose a version of gpui, with the feature `gpui-0-2` or `gpui-0-3`");
+compile_error!("choose a version of gpui, with the feature `gpui-0-3` or `gpui-0-2`");
 
 mod color;
 mod element;

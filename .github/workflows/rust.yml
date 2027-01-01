@@ -35,7 +35,9 @@ jobs:
 
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
 
-      - run: cargo +stable fmt --all --check
+      - run: |
+          cargo +stable fmt --all --check
+          cargo +stable fmt --check --manifest-path examples/gpui/Cargo.toml
 
       - run: cargo +stable clippy --locked --all-targets --all-features -- -D warnings
 
@@ -88,6 +90,9 @@ jobs:
   # One by one, because gpui and iced do not build together.
   apps:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust/${{ matrix.folder }}
     strategy:
       fail-fast: false
       matrix:
@@ -96,10 +101,8 @@ jobs:
           - crate: botijo-iced
           - crate: botijo-window
           - crate: botijo-gpui
-          - crate: botijo-gpui
-            features: --no-default-features --features gpui-0-3,gpui-0-3/test-support
-            # Its docs are for the other one.
-            tests: --lib --test pointer
+          - crate: botijo-gpui-demos
+            folder: examples/gpui
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,6 +116,11 @@ jobs:
 
       - run: rustup toolchain install stable --profile minimal --component clippy
 
-      - run: cargo +stable clippy --locked --package ${{ matrix.crate }} ${{ matrix.features }} --all-targets -- -D warnings
+      - run: cargo +stable clippy --locked --package ${{ matrix.crate }} --all-targets -- -D warnings
 
-      - run: cargo +stable test --package ${{ matrix.crate }} ${{ matrix.features }} ${{ matrix.tests }}
+      - run: cargo +stable test --package ${{ matrix.crate }}
+
+      # To test it takes `gpui-0-2/test-support`, and crates that are not in the lock.
+      - name: Check that it still builds with gpui 0.2
+        if: matrix.crate == 'botijo-gpui'
+        run: cargo +stable clippy --locked --package botijo-gpui --no-default-features --features gpui-0-2 -- -D warnings

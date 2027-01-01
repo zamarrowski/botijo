@@ -5,7 +5,8 @@ keywords = ["gpui", "avatar", "agent", "animation", "widget"]
 categories = ["gui", "graphics"]
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# It is gpui 0.3 that needs it, although it does not say so.
+rust-version = "1.100"
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
@@ -13,43 +14,25 @@ homepage.workspace = true
 readme = "README.md"
 
 [features]
-default = ["gpui-0-2"]
-## For apps with gpui 0.2.
-gpui-0-2 = ["dep:gpui"]
-## For apps with gpui 0.3, without the default features. It needs Rust 1.100.
-gpui-0-3 = ["dep:gpui-0-3"]
+default = ["gpui-0-3"]
+## For apps with gpui 0.3.
+gpui-0-3 = ["dep:gpui"]
+## For apps with gpui 0.2, without the default features.
+gpui-0-2 = ["dep:gpui-0-2"]
 
 [dependencies]
 botijo = { workspace = true }
-gpui = { version = "0.2.2", optional = true, default-features = false }
-gpui-0-3 = { package = "gpui", version = "0.3.0", optional = true, default-features = false }
+gpui = { version = "0.3.0", optional = true, default-features = false }
+gpui-0-2 = { package = "gpui", version = "0.2.2", optional = true, default-features = false }
 image = { version = "0.25", default-features = false }
 
 [dev-dependencies]
-gpui = { version = "0.2.2", default-features = false, features = [
-    "font-kit",
-    "runtime_shaders",
-    "test-support",
-    "wayland",
-    "x11",
-] }
+gpui = { version = "0.3.0", default-features = false, features = ["test-support"] }
 
-# Only gpui 0.3 does what it is about, and its windows for tests have to be asked for.
+# Only gpui 0.3 does what it is about.
 [[test]]
 name = "pointer"
-required-features = ["gpui-0-3/test-support"]
-
-[[example]]
-name = "gpui-agents"
-required-features = ["gpui-0-2"]
-
-[[example]]
-name = "gpui-gallery"
-required-features = ["gpui-0-2"]
-
-[[example]]
-name = "gpui-hello"
-required-features = ["gpui-0-2"]
+required-features = ["gpui-0-3"]
 
 [lints]
 workspace = true

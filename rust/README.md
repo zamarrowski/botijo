@@ -24,7 +24,7 @@ cargo add botijo-ratatui
 cargo install botijo-cli
 ```
 
-They need Rust 1.88, and egui needs 1.95.
+They need Rust 1.88, but egui needs 1.95 and gpui needs 1.100.
 
 ## See them
 
@@ -41,13 +41,13 @@ From this folder. In a terminal, also over SSH:
 
 In a window:
 
-| Command                                                     | What you get                            |
-| ----------------------------------------------------------- | --------------------------------------- |
-| `cargo run --release -p botijo-gpui --example gpui-agents`  | A crew at work in an app made with gpui |
-| `cargo run --release -p botijo-gpui --example gpui-gallery` | All they can be, in gpui                |
-| `cargo run --release -p botijo-egui --example egui-gallery` | The same in egui                        |
-| `cargo run --release -p botijo-iced --example iced-gallery` | And in iced                             |
-| `cargo run --release -p botijo-window -- ada`               | A bot in a window without any library   |
+| Command                                                                           | What you get                            |
+| --------------------------------------------------------------------------------- | --------------------------------------- |
+| `cargo run --release --manifest-path examples/gpui/Cargo.toml --bin gpui-agents`  | A crew at work in an app made with gpui |
+| `cargo run --release --manifest-path examples/gpui/Cargo.toml --bin gpui-gallery` | All they can be, in gpui                |
+| `cargo run --release -p botijo-egui --example egui-gallery`                       | The same in egui                        |
+| `cargo run --release -p botijo-iced --example iced-gallery`                       | And in iced                             |
+| `cargo run --release -p botijo-window -- ada`                                     | A bot in a window without any library   |
 
 The shortest app with a bot of each library is in `gpui-hello`, `egui-hello` and
 `iced-hello`. On Linux, windows need some packages to build. In Debian and Ubuntu:
