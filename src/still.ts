@@ -1,4 +1,4 @@
-import { blob, clamp } from './core/geometry.ts'
+import { blob, clamp, sound } from './core/geometry.ts'
 import { hash } from './core/hash.ts'
 import type { Point } from './core/types.ts'
 import type { Look } from './look.ts'
@@ -6,6 +6,7 @@ import { lookOf } from './look.ts'
 import { aim } from './motion/aim.ts'
 import { attend } from './motion/attention.ts'
 import type { Pose } from './motion/pose.ts'
+import { heal } from './motion/pose.ts'
 import type { BotijoOptions, Target } from './options.ts'
 import type { Dent } from './render/body.ts'
 import { gazeOf } from './render/eyes.ts'
@@ -36,7 +37,7 @@ export const stillPose = (
   { rig, state }: Look,
   level?: number,
   attention?: Point,
-  time = state.still ?? 0,
+  time = sound(state.still),
 ): Pose => {
   const pose = aim(state, rig.traits, {
     time,
@@ -46,13 +47,15 @@ export const stillPose = (
     sides: rig.figure.sides,
   })
 
+  // Springs never leave a place that is not a number, so none starts there.
+  heal(pose)
   if (attention) attend(pose, attention)
 
   return pose
 }
 
 const stillFrame = ({ rig, state, glyph }: Look, pose: Pose): Frame => {
-  const time = state.still ?? 0
+  const time = sound(state.still)
   const frame = paintFrame(
     { ...rig, still: true },
     pose,

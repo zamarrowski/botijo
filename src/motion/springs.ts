@@ -11,6 +11,11 @@ const DIVE = 45
 const IMPACT = 0.018
 const SPLASH = 0.05
 const CALM = 0.004
+/**
+ * The longest step that takes any spring closer to its target. With a longer
+ * one some would go past it, farther each time.
+ */
+export const SAFE_STEP = 0.08
 
 const EYES: Spring = [420, 32]
 const LOOK: Spring = [130, 17]
@@ -94,7 +99,7 @@ export const integrate = (
       if (!isSound(target[channel])) continue
 
       const spring = SPRINGS[channel]
-      const step = spring === LOOK ? slice * hurry : slice
+      const step = spring === LOOK ? Math.min(SAFE_STEP, slice * hurry) : slice
 
       speed[channel] = pull(
         pose[channel],

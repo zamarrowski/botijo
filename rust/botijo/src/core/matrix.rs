@@ -11,11 +11,12 @@ pub(crate) fn size_of([a, b, c, d]: Matrix) -> f64 {
     a * d - b * c
 }
 
+/// What undoes a matrix. Nothing brings back what has lost its size.
 pub(crate) fn inverse(matrix: Matrix) -> Matrix {
     let [a, b, c, d] = matrix;
     let size = size_of(matrix);
 
-    [d / size, -b / size, -c / size, a / size]
+    if size == 0.0 { [0.0; 4] } else { [d / size, -b / size, -c / size, a / size] }
 }
 
 /// Does the second one first, as matrices do.

@@ -75,6 +75,17 @@ test('Should hide something without turning it', () => {
   expect(placements[1]!.turn).toBeCloseTo(placements[0]!.turn)
 })
 
+test('Should never see something that is always hidden', () => {
+  const gone = BEAN.map((): Point => [3, 4])
+  const { placements, shapes } = movementOf([gone, gone])
+
+  expect(shapes.flat(2).every(Number.isFinite)).toBe(true)
+  expect(placements.map(({ stretch }) => stretch)).toEqual([
+    [0, 0],
+    [0, 0],
+  ])
+})
+
 test('Should have a shape for something that hides and bends', () => {
   const bent = BEAN.map(([x, y]): Point => [x, y + (x * x) / 60])
   const gone = BEAN.map((): Point => [3, 4])

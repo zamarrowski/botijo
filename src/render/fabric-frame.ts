@@ -65,7 +65,8 @@ export const fabricFrame = <Ink>(
     const back = [
       'scale(10)',
       `rotate(${round((turn * -360) / TAU)})`,
-      `scale(${stretch.map((value) => (1 / value).toFixed(3)).join(' ')})`,
+      // A bot that pops comes out of nothing, which has no way back.
+      `scale(${stretch.map((value) => (1 / (value || 1)).toFixed(3)).join(' ')})`,
       translate(-at[0], -at[1]),
     ]
 

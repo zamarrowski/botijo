@@ -54,6 +54,12 @@ const SLOPE = 1.3
 
 const scaleOf = (small: boolean): number => (small ? LARGE : 1) * TENTH
 
+/**
+ * Rounds to each side of the middle, at most. No body needs nearly as many, but
+ * one that melts out of all proportion would never end.
+ */
+const MOST = 60
+
 /** What else changes the shape of a body, besides turning and stretching. */
 interface Shape {
   readonly melt: number
@@ -84,7 +90,9 @@ const roundsOf = (
   const high = (Math.max(...downs) - top) / 2
   const scale = scaleOf(small)
   const angle = (HEIGHT * scale * Math.sin(BEND)) / high
-  const most = Math.ceil(BEND / angle)
+  const most = Math.min(Math.ceil(BEND / angle), MOST)
+  const first = Math.max(-most - over, -MOST)
+  const last = Math.min(most + under, MOST)
   const lean = Math.asin(clamp(nod * angle, -1, 1))
   const rounds: Omit<Round, 'flare'>[] = []
 
@@ -92,7 +100,7 @@ const roundsOf = (
     return top + high * (1 + Math.sin(row * angle + tipped) / Math.sin(BEND))
   }
 
-  for (let row = -most - over; row < most + under; row++) {
+  for (let row = first; row < last; row++) {
     const inside = clamp(row, -most, most - 1)
     const from = levelOf(inside)
     const to = levelOf(inside + 1)

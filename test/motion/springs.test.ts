@@ -73,6 +73,17 @@ test('Should stay stable on a slow frame', () => {
   expect(pose.wink).toBeCloseTo(1, 2)
 })
 
+test('Should stay stable when it is in a hurry to look elsewhere', () => {
+  const pose = { ...REST, yaw: 40 }
+  const speed = motionless()
+
+  for (let frame = 0; frame < 120; frame++) {
+    integrate(pose, speed, { ...REST, yaw: 0.6 }, FRAME, 1 + pose.yaw ** 2)
+  }
+
+  expect(pose.yaw).toBeCloseTo(0.6, 2)
+})
+
 test('Should stand still when no time goes by', () => {
   const pose = { ...REST }
 

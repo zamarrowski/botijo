@@ -1,5 +1,5 @@
 import { resample, traceContour } from './contour.ts'
-import { clamp } from './geometry.ts'
+import { clamp, isSound } from './geometry.ts'
 import type { Mold } from './mold.ts'
 import { fitRadii, pour } from './mold.ts'
 import type { Ball, Field, Part } from './sculpt.ts'
@@ -59,7 +59,7 @@ const ballsOf = (part: Part): readonly Ball[] => {
 
 const isSolid = (part: Part): boolean => {
   return ballsOf(part).every(([x, y, radius]) => {
-    return radius > 0 && Number.isFinite(x + y + radius)
+    return radius > 0 && [x, y, radius].every(isSound)
   })
 }
 

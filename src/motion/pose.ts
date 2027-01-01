@@ -1,3 +1,5 @@
+import { isSound } from '../core/geometry.ts'
+
 /**
  * Everything that can move in a bot. Distances are in units of its 100 × 100
  * canvas and angles in radians, unless said otherwise. Each channel follows
@@ -75,3 +77,10 @@ export const REST: Readonly<Pose> = {
 }
 
 export const CHANNELS = /* @__PURE__ */ Object.keys(REST) as readonly Channel[]
+
+/** Leaves at rest whatever cannot be drawn. */
+export const heal = (pose: Pose): void => {
+  for (const channel of CHANNELS) {
+    if (!isSound(pose[channel])) pose[channel] = REST[channel]
+  }
+}

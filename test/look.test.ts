@@ -112,6 +112,16 @@ test('Should wash the colour of the state over both ends', () => {
   expect([light, shade]).toEqual(['#000000', '#000000'])
 })
 
+const washed = (amount: number): string => {
+  return paintOf({ color: '#808080', state: { tint: ['cherry', amount] } })[0]
+}
+
+test('Should not wash a colour with more than all of another one', () => {
+  expect([Infinity, 40].map(washed)).toEqual([washed(1), washed(1)])
+  expect([-3, Number.NaN].map(washed)).toEqual([washed(0), washed(0)])
+  expect(washed(0)).toBe('#808080')
+})
+
 test('Should drain the colour of a bot without power', () => {
   expect(paintOf({ color: 'cherry', state: 'offline' })).not.toEqual(
     paintOf({ color: 'cherry' }),

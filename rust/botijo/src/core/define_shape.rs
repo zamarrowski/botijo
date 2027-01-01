@@ -1,6 +1,6 @@
 use super::{
     contour::{resample, trace_contour},
-    geometry::{Point, clamp},
+    geometry::{Point, clamp, is_sound},
     mold::{Mold, fit_radii, pour},
     sculpt::{Field, Part, RAYS, field_of, melt, nearest},
 };
@@ -103,7 +103,7 @@ fn is_solid(part: Part) -> bool {
     [Some(start), end]
         .into_iter()
         .flatten()
-        .all(|[x, y, radius]| radius > 0.0 && (x + y + radius).is_finite())
+        .all(|ball| ball[2] > 0.0 && ball.iter().all(|value| is_sound(*value)))
 }
 
 fn heart_of(balls: &[Ball]) -> Point {

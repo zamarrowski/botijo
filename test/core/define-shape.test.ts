@@ -94,6 +94,8 @@ test('Should ignore the parts that are nothing', () => {
     [0, 90, -8],
     [Number.NaN, 0, 9],
     [0, 0, 9, Infinity, 0, 9],
+    [0, 0, 1e300],
+    [1e12, 0, 9],
   ] as const
 
   expect(defineShape({ parts: [...MOUSE, ...nothing] })).toEqual(

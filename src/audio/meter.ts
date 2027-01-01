@@ -48,7 +48,10 @@ const nodeOf = (source: SoundSource): AudioNode => {
 }
 
 const loudness = (samples: Float32Array): number => {
-  const power = samples.reduce((sum, sample) => sum + sample * sample, 0)
+  // A single sample that is not a number would leave it deaf for good.
+  const power = samples.reduce((sum, sample) => {
+    return sum + (sample * sample || 0)
+  }, 0)
   const decibels = 10 * Math.log10(power / samples.length + 1e-9)
 
   return Math.min(1, Math.max(0, (decibels - FLOOR) / RANGE))

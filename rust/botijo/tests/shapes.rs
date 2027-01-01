@@ -65,6 +65,8 @@ fn should_put_up_with_odd_definitions() {
         ShapeDefinition::parts([Part::from([nan, 0.0, 20.0]), Part::from([0.0, 0.0, infinity])]),
         ShapeDefinition::parts([Part::from([0.0, 0.0, 0.0]), Part::from([1.0, 1.0, -3.0])]),
         ShapeDefinition::parts([Part::from([1e300, 0.0, 1.0]), Part::from([-1e300, 0.0, 1.0])]),
+        ShapeDefinition::parts([Part::from([0.0, 0.0, 1e300])]),
+        ShapeDefinition::parts([Part::from([0.0, 0.0, 9.0]), Part::from([1e12, 0.0, 9.0])]),
         ShapeDefinition::parts(Vec::<Part>::new()),
         ShapeDefinition::contour([]),
         ShapeDefinition::contour([[nan, nan], [1.0, infinity], [3.0, 4.0]]),

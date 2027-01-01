@@ -105,6 +105,14 @@ test.each(['hexagon', 'squircle', 'star', 'heart'] as const)(
   },
 )
 
+test('Should end with its stitches however much it melts', () => {
+  for (const melt of [-1e8, 1e4, 1e8]) {
+    const { strand } = frameOf({ finish: 'crochet', size: 40 }, { melt })
+
+    expect(String(strand!.d).length).toBeLessThan(2e6)
+  }
+})
+
 /** Where each strand of a ball begins, in the coordinates of its body. */
 const strandsIn = (pose: Partial<Pose>): Spot[] => {
   const path = String(frameOf(BALL, pose).strand!.d)

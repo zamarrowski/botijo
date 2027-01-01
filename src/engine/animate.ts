@@ -13,7 +13,7 @@ import {
 } from './puppet.ts'
 import { watch } from './sight.ts'
 import type { Performer } from './stage.ts'
-import { LONGEST_FRAME, enter, isMoving, leave, rest, wake } from './stage.ts'
+import { enter, isMoving, leave, rest, wake } from './stage.ts'
 
 /**
  * The bot's `<svg>`, with a `play` method on it, the way a `<video>` has one.
@@ -106,12 +106,6 @@ export const animateBotijo = (
     },
     step: (seconds) => {
       if (!puppet) return Infinity
-
-      // On a slow display two turns can span more than one safe spring step.
-      if (seconds > LONGEST_FRAME) {
-        seconds /= 2
-        advance(puppet, seconds)
-      }
 
       busy = advance(puppet, seconds)
 

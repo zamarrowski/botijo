@@ -71,7 +71,7 @@ export const routineOf = (options: BotijoOptions): Routine => {
       state.every?.[1] ??
       (state.motion === STATES.working.motion ? workingTime(options) : USUAL)
 
-    return { state, seconds: clamp(period, SHORTEST, LONGEST) }
+    return { state, seconds: clamp(period || 0, SHORTEST, LONGEST) }
   }
 
   const name = known(state, SECONDS, 'idle')

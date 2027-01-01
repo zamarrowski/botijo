@@ -1,3 +1,4 @@
+import { sound } from '../core/geometry.ts'
 import type { Point } from '../core/types.ts'
 import type { Look } from '../look.ts'
 import type { Form } from '../motion/form.ts'
@@ -77,7 +78,7 @@ export const postureOf = ({
   attention,
 }: Pick<Puppet, 'look' | 'options' | 'attention'>): Posture => {
   const pose = stillPose(look, levelOf(options), attention)
-  const time = look.state.still ?? 0
+  const time = sound(look.state.still)
 
   return {
     look,

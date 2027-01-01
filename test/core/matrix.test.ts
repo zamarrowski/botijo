@@ -41,6 +41,13 @@ test('Should undo a matrix with its inverse', () => {
   expect(multiply(LEAN, inverse(LEAN))).toEqual(near([1, 0, 0, 1]))
 })
 
+test('Should not try to bring back what has lost its size', () => {
+  const gone = SHAPE.map((): Point => [3, 4])
+
+  expect(inverse([0, 0, 0, 0]).map(Math.abs)).toEqual([0, 0, 0, 0])
+  expect(moveOf(castOf(gone), SHAPE).transform).not.toMatch(/NaN|Infinity/)
+})
+
 test('Should do the second matrix first', () => {
   const [twice] = carry([2, 0, 0, 2], carry(LEAN, SHAPE, ORIGIN), ORIGIN)
   const [once] = carry(multiply([2, 0, 0, 2], LEAN), SHAPE, ORIGIN)

@@ -28,10 +28,11 @@ test('Should last what a custom state takes to repeat itself', () => {
     routineOf({ state: { every: ['hop', 3.5] } }).seconds,
     routineOf({ state: { every: ['hop', 0.1] } }).seconds,
     routineOf({ state: { every: ['hop', 500] } }).seconds,
+    routineOf({ state: { every: ['hop', Number.NaN] } }).seconds,
     routineOf({ state: {} }).seconds,
   ]
 
-  expect(lengths).toEqual([3.5, 2, 12, 6])
+  expect(lengths).toEqual([3.5, 2, 12, 2, 6])
 })
 
 test('Should keep a full turn in a custom working state unless given a period', () => {

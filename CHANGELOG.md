@@ -17,6 +17,14 @@ moves the middle number.
 
 - A bot made of `crochet` that had rolled, such as a hexagon that is `working`, no
   longer comes unstitched while it spins.
+- Numbers that make no sense no longer freeze the page or break a bot for good: an
+  enormous `speed` or `melt`, a tint without end, a breath that takes no time, or a
+  `still` that is not a number.
+- A bot that lives many times as fast as usual no longer swells without end while
+  somebody presses it.
+- A bot that only moves under the pointer finishes changing its eyes when you give it
+  new ones while it rests.
+- A sound sample that is not a number no longer leaves `createMeter` deaf.
 
 ## 0.4.0 (2026-12-31)
 

@@ -19,6 +19,9 @@ export const isSound = (value: unknown): value is number => {
   return typeof value === 'number' && Math.abs(value) < LARGEST
 }
 
+/** A number that can be drawn. It is zero if this one cannot. */
+export const sound = (value: unknown): number => (isSound(value) ? value : 0)
+
 const at = (x: number, y: number): string => `${round(x)} ${round(y)}`
 
 export const blob = (points: readonly Point[], close = 'Z'): string => {

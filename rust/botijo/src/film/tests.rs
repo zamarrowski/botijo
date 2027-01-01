@@ -401,6 +401,16 @@ fn should_record_a_bot_that_moves_by_itself() {
 }
 
 #[test]
+fn should_record_a_bot_that_is_never_seen() {
+    for finish in [Finish::Gloss, Finish::Crochet] {
+        let state = StateSpec::new("gone").pose([(Channel::Puff, 0.0)]);
+        let svg = record(&ada().finish(finish).state(state));
+
+        assert!(!svg.contains("NaN") && !svg.contains("inf"), "{finish}");
+    }
+}
+
+#[test]
 fn should_hold_still_for_whoever_prefers_reduced_motion() {
     let svg = record(&ada());
     let (moving, still) = svg.split_once("display=\"none\">").expect("a still twin");

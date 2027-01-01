@@ -95,6 +95,18 @@ test('Should go from silence to loud and back', () => {
   expect(listen(level, 1200)).toBeLessThan(0.05)
 })
 
+test('Should not go deaf because of a sample that is not a number', () => {
+  const { level } = createMeter({} as MediaStream)
+
+  volume = Number.NaN
+  listen(level, 100)
+  volume = Infinity
+  listen(level, 100)
+  volume = 0.6
+
+  expect(listen(level, 300)).toBeGreaterThan(0.9)
+})
+
 test('Should rise faster than it falls', () => {
   const { level } = createMeter({} as MediaStream)
 

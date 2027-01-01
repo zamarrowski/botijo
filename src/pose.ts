@@ -1,4 +1,4 @@
-import { isSound } from './core/geometry.ts'
+import { isSound, sound } from './core/geometry.ts'
 import type { Point } from './core/types.ts'
 import { attentionWithin } from './drawing.ts'
 import { lookOf } from './look.ts'
@@ -81,7 +81,7 @@ export const poseOf = (options: PoseOptions = {}): BotijoPose => {
   const look = lookOf(options, '')
   const { rig, glyph, state } = look
   const { finish, badge: pin } = rig
-  const time = isSound(options.time) ? options.time : (state.still ?? 0)
+  const time = isSound(options.time) ? options.time : sound(state.still)
   const pose = stillPose(look, levelOf(options), attentionWithin(options), time)
 
   if (options.pose) {

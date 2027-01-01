@@ -1,6 +1,7 @@
 import { isHex, mix } from './core/color.ts'
 import type { Color } from './core/colors.ts'
 import { COLORS } from './core/colors.ts'
+import { clamp } from './core/geometry.ts'
 import type { Mold } from './core/mold.ts'
 import { moldOf } from './core/shapes.ts'
 import type { Traits } from './core/traits.ts'
@@ -105,7 +106,12 @@ const paintOf = (
   const [light, shade] = isObject(color) ? color : [color, color]
   const own: Paint = [hexOf(light, traits.color), hexOf(shade, traits.color)]
 
-  return tint ? [mix(own[0], ...tint), mix(own[1], ...tint)] : own
+  if (!tint) return own
+
+  const [wash, strength] = tint
+  const amount = clamp(strength || 0, 0, 1)
+
+  return [mix(own[0], wash, amount), mix(own[1], wash, amount)]
 }
 
 export const lookOf = (options: BotijoOptions, id: string): Look => {

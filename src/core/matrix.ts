@@ -11,9 +11,10 @@ export const ORIGIN: Point = [0, 0]
 /** How many times bigger it makes things. */
 export const sizeOf = ([a, b, c, d]: Matrix): number => a * d - b * c
 
+/** What undoes a matrix. Nothing brings back what has lost its size. */
 export const inverse = (matrix: Matrix): Matrix => {
   const [a, b, c, d] = matrix
-  const size = sizeOf(matrix)
+  const size = sizeOf(matrix) || Infinity
 
   return [d / size, -b / size, -c / size, a / size]
 }

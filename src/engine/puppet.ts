@@ -1,4 +1,4 @@
-import { TAU, blob, isSound } from '../core/geometry.ts'
+import { TAU, blob, clamp, isSound } from '../core/geometry.ts'
 import type { Point } from '../core/types.ts'
 import { lookOf } from '../look.ts'
 import { leapOf } from '../motion/attention.ts'
@@ -7,7 +7,7 @@ import type { Gesture, GestureSpec } from '../motion/gestures.ts'
 import { GESTURES, kicksOf } from '../motion/gestures.ts'
 import { blinkAt, ease, lidAt, noise } from '../motion/life.ts'
 import type { Pose } from '../motion/pose.ts'
-import { integrate, isCalm } from '../motion/springs.ts'
+import { SAFE_STEP, integrate, isCalm } from '../motion/springs.ts'
 import type { BotijoOptions } from '../options.ts'
 import type { Body } from '../render/body.ts'
 import type { Pen } from '../render/eyes.ts'
@@ -31,6 +31,7 @@ import { postureOf } from './posture.ts'
 import { isSafari, layOut } from './safari.ts'
 import { watch } from './sight.ts'
 import { giveWay } from './skin.ts'
+import { LONGEST_FRAME } from './stage.ts'
 import { follow } from './trail.ts'
 
 const FADE = 0.5
@@ -42,6 +43,8 @@ const PAUSE = 2
 const DEGREES = 360
 const RECOIL = 0.1
 const HIGH = -10
+/** Nobody can tell a bot that lives this fast from one that lives faster. */
+const FASTEST = 100
 
 /** What a bot feels when it becomes someone else. */
 const JOLT: GestureSpec = {
@@ -199,7 +202,8 @@ const blinkOf = (puppet: Puppet, leap: number): number => {
   return Math.max(blinkAt(time, phase), lidAt(time - puppet.leapt))
 }
 
-const moveEyes = (puppet: Puppet, seconds: number, leap: number): void => {
+/** Returns whether they still have to move. */
+const moveEyes = (puppet: Puppet, seconds: number, leap: number): boolean => {
   const { look, pose, time, gaze, goal, lid } = puppet
   const { eyes } = look.rig.traits
   const blink = canBlink(puppet) ? blinkOf(puppet, leap) : 0
@@ -209,6 +213,10 @@ const moveEyes = (puppet: Puppet, seconds: number, leap: number): void => {
   puppet.lid = next < OPEN ? 0 : next
   puppet.goal = aim
   puppet.gaze = chaseGaze(gaze, aim.gaze, chase(GAZE_RATE, seconds))
+
+  return (
+    puppet.lid > 0 || puppet.gaze.some((eye, side) => eye !== aim.gaze[side])
+  )
 }
 
 const recolor = (puppet: Puppet, seconds: number): void => {
@@ -252,15 +260,15 @@ const passTime = (puppet: Puppet, seconds: number): void => {
   puppet.acts = ongoing(puppet.acts, puppet.time)
 }
 
-/** Moves a bot forward in time. Returns `false` once it has nothing to do. */
-export const advance = (puppet: Puppet, elapsed: number): boolean => {
+const step = (puppet: Puppet, seconds: number): boolean => {
   const { pose, speed, form, look, pressed, attention } = puppet
-  const seconds = elapsed * Math.max(0, puppet.options.speed ?? 1)
   const target = targetOf(puppet)
   const leap = attention && canBlink(puppet) ? leapOf(pose, attention) : 0
 
   integrate(pose, speed, target, seconds, 1 + leap)
-  moveEyes(puppet, seconds, leap)
+
+  const looking = moveEyes(puppet, seconds, leap)
+
   recolor(puppet, seconds)
 
   const morphing = morph(form, look.rig.figure, seconds)
@@ -276,12 +284,35 @@ export const advance = (puppet: Puppet, elapsed: number): boolean => {
 
   return (
     isInvited(puppet) ||
+    looking ||
     morphing ||
     puppet.skin.speed !== 0 ||
     puppet.acts.length > 0 ||
     puppet.fade !== undefined ||
     !isCalm(pose, speed, target)
   )
+}
+
+const paceOf = ({ speed = 1 }: BotijoOptions): number => {
+  const pace = clamp(speed, 0, FASTEST)
+
+  return pace >= 0 ? pace : 1
+}
+
+/** Moves a bot forward in time. Returns `false` once it has nothing to do. */
+export const advance = (puppet: Puppet, elapsed: number): boolean => {
+  const seconds = elapsed * paceOf(puppet.options)
+  // Springs go through its own time, which may be a lot faster than ours.
+  const count = Math.ceil(
+    Math.max(1, elapsed / LONGEST_FRAME, seconds / SAFE_STEP),
+  )
+  let busy = false
+
+  for (let index = 0; index < count; index++) {
+    busy = step(puppet, seconds / count)
+  }
+
+  return busy
 }
 
 /** Takes a bot straight to the still drawing of its state. */
