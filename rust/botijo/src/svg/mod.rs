@@ -10,6 +10,6 @@ mod fur;
 mod fuzz;
 mod lights;
 pub(crate) mod nodes;
-mod numbers;
-mod path;
+pub(crate) mod numbers;
+pub(crate) mod path;
 pub(crate) mod scene;

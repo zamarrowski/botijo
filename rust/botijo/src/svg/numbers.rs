@@ -1,6 +1,6 @@
 //! Numbers as the web writes them: as short as they can be.
 
-use crate::core::geometry;
+use std::fmt::Write;
 
 const CENT: f64 = 100.0;
 /// With more cents than this, a number could get digits that it does not have.
@@ -44,15 +44,16 @@ pub(super) fn write_cents(text: &mut String, cents: i64) {
     }
 }
 
-/// Almost every number in a drawing has two decimals at most. Those are written
-/// many times faster than any other would.
-pub(super) fn write_number(text: &mut String, value: f64) {
+/// Writes a number as the web does, where there is no such thing as `-0`. Almost
+/// all of them have two decimals at most, and those are many times faster.
+pub(crate) fn write_number(text: &mut String, value: f64) {
     let cents = (value * CENT + 0.5_f64.copysign(value)) as i64;
 
     if (-MOST..MOST).contains(&cents) && cents as f64 / CENT == value {
         write_cents(text, cents);
     } else {
-        geometry::write_number(text, value);
+        // Writing to a text never fails.
+        let _ = write!(text, "{value}");
     }
 }
 

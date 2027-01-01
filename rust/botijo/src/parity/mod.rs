@@ -1,6 +1,8 @@
 //! The Rust version and the web one have to draw the same bots.
 
+mod films;
 mod fixtures;
+mod server;
 mod svgs;
 
 use fixtures::{assert_alike, fixtures};

@@ -51,24 +51,24 @@ struct Fade {
 
 /// Everything that moves in a bot, and how fast it does.
 #[derive(Clone, Debug)]
-struct Posture {
-    pose: Pose,
+pub(crate) struct Posture {
+    pub(crate) pose: Pose,
     speed: Pose,
     form: Form,
     gaze: Gaze,
     goal: Option<Goal>,
-    lid: f64,
+    pub(crate) lid: f64,
     /// Second of its life when its eyes last leapt to look elsewhere.
     leapt: f64,
     skin: Skin,
     trail: Trail,
     tones: Tones,
     fade: Option<Fade>,
-    acts: Vec<Act>,
+    pub(crate) acts: Vec<Act>,
     /// Seconds the bot has been alive.
-    time: f64,
+    pub(crate) time: f64,
     /// Seconds since the state began.
-    since: f64,
+    pub(crate) since: f64,
 }
 
 impl Posture {
@@ -128,7 +128,7 @@ impl Posture {
 pub struct Bot {
     options: Options,
     look: Look,
-    posture: Posture,
+    pub(crate) posture: Posture,
     /// Where the pointer is, in pixels from the corner of the drawing.
     pointer: Option<Point>,
     /// Direction the bot is being pressed from.

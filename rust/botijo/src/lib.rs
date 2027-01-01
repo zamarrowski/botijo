@@ -3,13 +3,15 @@
 //! draws on the web.
 //!
 //! This crate knows nothing about windows or terminals. It turns [`Options`]
-//! into a [`Drawing`] or into a living [`Bot`].
+//! into a [`Drawing`] or into a living [`Bot`], and a drawing into SVG, into
+//! pixels or into plain [`Shapes`].
 
-#![allow(dead_code, reason = "the SVG writer that uses it is on its way")]
+#![allow(dead_code, reason = "the painter that uses it is on its way")]
 
 mod core;
 mod drawing;
 mod engine;
+mod film;
 mod look;
 mod meter;
 mod motion;
@@ -22,6 +24,7 @@ mod parity;
 #[cfg(feature = "serde")]
 mod reading;
 mod render;
+pub mod server;
 mod svg;
 
 #[cfg(feature = "paint")]
@@ -39,6 +42,7 @@ pub use crate::{
     },
     drawing::{BadgeShapes, Drawing, Outline, Shapes, quads},
     engine::Bot,
+    film::record,
     meter::Meter,
     motion::{
         gestures::{Gesture, GestureSpec},
@@ -57,3 +61,8 @@ pub use crate::{
     },
     svg::document::{data_uri, render},
 };
+
+/// Its examples have to work too.
+#[cfg(all(doctest, feature = "paint"))]
+#[doc = include_str!("../README.md")]
+struct Readme;

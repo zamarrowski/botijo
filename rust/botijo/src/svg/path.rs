@@ -16,7 +16,7 @@ fn write_point(text: &mut String, point: Point) {
 
 /// A closed outline, where each point bends the line between the middles of its
 /// two sides.
-pub(super) fn write_outline(text: &mut String, outline: &[Point], close: &str) {
+pub(crate) fn write_outline(text: &mut String, outline: &[Point], close: &str) {
     let Some((start, curves)) = quads(outline) else { return };
 
     text.reserve(outline.len() * 14);
