@@ -22,7 +22,9 @@ const ATTACK: f64 = 34.0;
 const RELEASE: f64 = 10.0;
 
 fn loudness(samples: &[f32]) -> f64 {
-    let power: f64 = samples.iter().map(|sample| f64::from(*sample).powi(2)).sum();
+    // A single sample that is not a number would leave it deaf for good.
+    let sound = samples.iter().filter(|sample| sample.is_finite());
+    let power: f64 = sound.map(|sample| f64::from(*sample).powi(2)).sum();
     let decibels = 10.0 * (power / samples.len().max(1) as f64 + 1e-9).log10();
 
     ((decibels - FLOOR) / RANGE).clamp(0.0, 1.0)
@@ -61,6 +63,14 @@ mod tests {
         let quiet = meter.hear(&[0.0; 256], 0.05);
 
         assert!(loud > 0.7 && quiet > 0.4 && quiet < loud, "{loud} {quiet}");
+    }
+
+    #[test]
+    fn should_not_mind_samples_that_are_not_numbers() {
+        let mut meter = Meter::new();
+
+        meter.hear(&[f32::NAN, f32::INFINITY], 0.05);
+        assert!(meter.hear(&[0.5; 256], 0.05) > 0.7);
     }
 
     #[test]

@@ -24,7 +24,7 @@ impl Act {
 
     /// Whether it is that gesture, even if it was written again.
     pub(crate) fn is(&self, spec: &Arc<GestureSpec>) -> bool {
-        Arc::ptr_eq(&self.spec, spec) || self.spec == *spec
+        Arc::ptr_eq(&self.spec, spec) || self.spec.is_like(spec)
     }
 
     fn progress(&self, time: f64) -> f64 {

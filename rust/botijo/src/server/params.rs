@@ -9,7 +9,7 @@ use crate::{
         traits::traits_of,
     },
     motion::states::State,
-    options::{Animate, Options},
+    options::{Animate, FASTEST, Options},
 };
 
 /// What turns something on. Its name alone is enough.
@@ -17,7 +17,6 @@ const ON: [&str; 5] = ["", "1", "true", "on", "yes"];
 const LONGEST_NAME: usize = 1024;
 const LONGEST_VALUE: usize = 200;
 const BIGGEST: f64 = 4096.0;
-const FASTEST: f64 = 100.0;
 /// What a browser does not escape in a path.
 const KEPT: &[u8] = b"!$%&'()*+,-.:;=@[]_|~";
 

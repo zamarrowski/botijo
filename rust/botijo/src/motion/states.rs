@@ -289,6 +289,14 @@ impl StateSpec {
         self
     }
 
+    /// The gestures it performs, and the second when it first does.
+    fn gestures(&self) -> [Option<(&GestureSpec, f64)>; 2] {
+        let enter = self.enter.as_deref().map(|gesture| (gesture, 0.0));
+        let every = self.every.as_ref().map(|(gesture, seconds)| (&**gesture, *seconds));
+
+        [enter, every]
+    }
+
     /// Whether both are the same state, however each of them moves: a motion
     /// written again on every frame is still the same one.
     pub(crate) fn is_like(&self, other: &Self) -> bool {
@@ -297,8 +305,11 @@ impl StateSpec {
             && self.eyes == other.eyes
             && self.badge == other.badge
             && self.tint == other.tint
-            && self.enter == other.enter
-            && self.every == other.every
+            && self
+                .gestures()
+                .iter()
+                .zip(other.gestures())
+                .all(|(one, other)| is_alike(*one, other))
             && self.breath == other.breath
             && self.still == other.still
             && (self.blinks, self.glances, self.follows)
@@ -306,9 +317,21 @@ impl StateSpec {
     }
 }
 
+/// Whether both are the same gesture at the same time, or there is none.
+fn is_alike(one: Option<(&GestureSpec, f64)>, other: Option<(&GestureSpec, f64)>) -> bool {
+    match (one, other) {
+        (Some((one, before)), Some((other, now))) => before == now && one.is_like(other),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
 impl PartialEq for StateSpec {
     fn eq(&self, other: &Self) -> bool {
-        self.is_like(other) && is_same(self.motion.as_ref(), other.motion.as_ref())
+        self.is_like(other)
+            && is_same(self.motion.as_ref(), other.motion.as_ref())
+            && self.enter == other.enter
+            && self.every == other.every
     }
 }
 

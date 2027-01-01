@@ -43,6 +43,11 @@ pub(crate) fn is_sound(value: f64) -> bool {
     value.abs() < LARGEST
 }
 
+/// A number that can be drawn. It is zero if this one cannot.
+pub(crate) fn sound(value: f64) -> f64 {
+    if is_sound(value) { value } else { 0.0 }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

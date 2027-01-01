@@ -1,4 +1,5 @@
 use std::{
+    any::{Any, TypeId},
     fmt,
     sync::{Arc, LazyLock},
 };
@@ -87,6 +88,8 @@ pub struct GestureSpec {
     pub gleams: bool,
     /// Changes the pose in place, for whatever a track cannot say.
     pub motion: Option<Move>,
+    /// Which piece of code the motion is, however many times it is written.
+    code: Option<TypeId>,
 }
 
 impl GestureSpec {
@@ -100,6 +103,7 @@ impl GestureSpec {
             flips: 0,
             gleams: false,
             motion: None,
+            code: None,
         }
     }
 
@@ -145,8 +149,21 @@ impl GestureSpec {
     /// Changes the pose in place, for whatever a track cannot say. It gets the
     /// seconds since the gesture began.
     pub fn motion(mut self, motion: impl Fn(&mut Pose, f64) + Send + Sync + 'static) -> Self {
+        self.code = Some(motion.type_id());
         self.motion = Some(Arc::new(motion));
         self
+    }
+
+    /// Whether both are the same gesture, even if it was written again: an app
+    /// that builds its options on every frame has a new motion each time.
+    pub(crate) fn is_like(&self, other: &Self) -> bool {
+        self.seconds == other.seconds
+            && self.tracks == other.tracks
+            && self.kicks == other.kicks
+            && (self.spins, self.flips, self.gleams) == (other.spins, other.flips, other.gleams)
+            && self.code == other.code
+            // Nobody knows the code of one that was not given to `motion`.
+            && (self.code.is_some() || is_same(self.motion.as_ref(), other.motion.as_ref()))
     }
 }
 
@@ -169,11 +186,7 @@ pub(crate) fn is_same<T: ?Sized>(one: Option<&Arc<T>>, other: Option<&Arc<T>>) -
 
 impl PartialEq for GestureSpec {
     fn eq(&self, other: &Self) -> bool {
-        self.seconds == other.seconds
-            && self.tracks == other.tracks
-            && self.kicks == other.kicks
-            && (self.spins, self.flips, self.gleams) == (other.spins, other.flips, other.gleams)
-            && is_same(self.motion.as_ref(), other.motion.as_ref())
+        self.is_like(other) && is_same(self.motion.as_ref(), other.motion.as_ref())
     }
 }
 
@@ -187,7 +200,7 @@ impl fmt::Debug for GestureSpec {
             .field("flips", &self.flips)
             .field("gleams", &self.gleams)
             .field("motion", &self.motion.as_ref().map(|_| "…"))
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 

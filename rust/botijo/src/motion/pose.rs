@@ -1,6 +1,6 @@
 use std::ops::{Index, IndexMut};
 
-use crate::names::named;
+use crate::{core::geometry::is_sound, names::named};
 
 macro_rules! channels {
     ($($(#[$doc:meta])* $field:ident $variant:ident $text:literal $rest:literal;)*) => {
@@ -92,6 +92,19 @@ channels! {
     glint Glint "glint" 1.0;
     /// Light inside the body, from 0 to 1.
     glow Glow "glow" 0.0;
+}
+
+impl Pose {
+    /// The same pose, with what some other one has wherever it cannot be drawn.
+    pub(crate) fn or(mut self, other: &Self) -> Self {
+        for channel in Channel::ALL {
+            if !is_sound(self[*channel]) {
+                self[*channel] = other[*channel];
+            }
+        }
+
+        self
+    }
 }
 
 impl Default for Pose {

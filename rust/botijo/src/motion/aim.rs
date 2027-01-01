@@ -3,7 +3,7 @@ use super::{
     pose::Pose,
     states::{Beat, StateSpec},
 };
-use crate::core::traits::Traits;
+use crate::core::{geometry::sound, traits::Traits};
 
 const BREATH: [f64; 2] = [0.014, 3.4];
 const SIDE_YAW: f64 = 0.16;
@@ -17,7 +17,8 @@ pub(crate) fn aim(spec: &StateSpec, traits: &Traits, beat: &Beat) -> Pose {
         pose[*channel] = *value;
     }
 
-    pose.squash += wave(beat.time, period) * depth;
+    // A breath that takes no time is not a number.
+    pose.squash += sound(wave(beat.time, period) * depth);
 
     if let Some(motion) = &spec.motion {
         motion(&mut pose, beat);

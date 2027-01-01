@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::{
     core::{
         color::mix,
-        geometry::{Point, clamp},
+        geometry::{Point, clamp, sound},
         shapes::{Shape, mold_of},
         traits::{Traits, traits_of},
     },
@@ -57,7 +57,7 @@ fn paint_of(options: &Options, traits: &Traits) -> Paint {
     let own = options.color.unwrap_or_else(|| [traits.color.rgb(); 2]);
 
     match options.state.tint {
-        Some((tint, amount)) => own.map(|color| mix(color, tint, amount)),
+        Some((tint, amount)) => own.map(|color| mix(color, tint, clamp(amount, 0.0, 1.0))),
         None => own,
     }
 }
@@ -98,6 +98,11 @@ impl Look {
         (&self.name, (!self.is_own).then_some(self.rig.traits.shape))
     }
 
+    /// The second of its state that sums it up.
+    pub(crate) fn still(&self) -> f64 {
+        sound(self.state.still)
+    }
+
     /// The pose of its state at a moment, without anything else that is going
     /// on.
     pub(crate) fn pose_at(&self, time: f64, level: Option<f64>, attention: Option<Point>) -> Pose {
@@ -109,7 +114,8 @@ impl Look {
             level,
             sides: self.rig.figure.mold.sides,
         };
-        let mut pose = aim(&self.state, traits, &beat);
+        // Springs never leave a place that is not a number, so none starts there.
+        let mut pose = aim(&self.state, traits, &beat).or(&Pose::REST);
 
         if let Some(attention) = attention {
             attend(&mut pose, attention, None);

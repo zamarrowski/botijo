@@ -11,6 +11,9 @@ const DIVE: f64 = 45.0;
 const IMPACT: f64 = 0.018;
 const SPLASH: f64 = 0.05;
 const CALM: f64 = 0.004;
+/// The longest step that takes any spring closer to its target. With a longer
+/// one some would go past it, farther each time.
+pub(crate) const SAFE_STEP: f64 = 0.08;
 
 const EYES: Spring = [420.0, 32.0];
 const LOOK: Spring = [130.0, 17.0];
@@ -87,7 +90,7 @@ pub(crate) fn integrate(
                 continue;
             }
 
-            let step = if spring == LOOK { slice * hurry } else { slice };
+            let step = if spring == LOOK { SAFE_STEP.min(slice * hurry) } else { slice };
             let next = pull(pose[channel], speed[channel], target[channel], spring, step);
 
             speed[channel] = next;

@@ -25,6 +25,8 @@ const BOTS: &str = "/bots";
 /// Nobody needs to send more than this before the drawing.
 const LONGEST: u64 = 16 * 1024;
 const PATIENCE: Duration = Duration::from_secs(5);
+/// How long to wait before letting somebody else in, when somebody could not.
+const PAUSE: Duration = Duration::from_millis(50);
 
 const TOP: &str = r#"<!doctype html>
 <html lang="en">
@@ -151,7 +153,11 @@ fn main() -> io::Result<()> {
     println!("http://{}", listener.local_addr()?);
 
     for stream in listener.incoming() {
-        let stream = stream?;
+        // Somebody may have left already, or there may be too many at once.
+        let Ok(stream) = stream else {
+            thread::sleep(PAUSE);
+            continue;
+        };
 
         thread::spawn(move || {
             // Browsers often leave before they get an answer.

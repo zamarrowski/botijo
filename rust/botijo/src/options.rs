@@ -16,6 +16,10 @@ use crate::{
     },
 };
 
+/// How many times faster than usual a bot can live. Nobody would tell it from
+/// one that lives faster, and each second of its life takes some work.
+pub(crate) const FASTEST: f64 = 100.0;
+
 /// The body of a bot: one of the built-in ones or one of your own.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Silhouette {

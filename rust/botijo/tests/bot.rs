@@ -1,8 +1,10 @@
 //! What a living bot does, seen from outside.
 
+use std::f64::consts::PI;
+
 use botijo::{
-    Animate, Badge, Bot, Channel, Color, Drawing, Finish, Gesture, GestureSpec, Options, Point,
-    Shape, State, StateSpec,
+    Animate, Badge, Bot, Channel, Color, Drawing, Eyes, Finish, Gesture, GestureSpec, Options,
+    Point, Rgb, Shape, State, StateSpec,
 };
 
 const FRAME: f64 = 1.0 / 60.0;
@@ -47,6 +49,24 @@ fn longest_step(before: &[Point], after: &[Point]) -> f64 {
         .zip(after)
         .map(|(from, to)| (to[0] - from[0]).hypot(to[1] - from[1]))
         .fold(0.0, f64::max)
+}
+
+/// How wide and how high the body is.
+fn sides_of(bot: &Bot) -> [f64; 2] {
+    let body = body_of(bot);
+
+    [0, 1].map(|axis| {
+        let places = || body.iter().map(|point| point[axis]);
+
+        places().fold(f64::MIN, f64::max) - places().fold(f64::MAX, f64::min)
+    })
+}
+
+fn is_drawable(bot: &Bot) -> bool {
+    let shapes = bot.drawing().shapes();
+    let numbers = shapes.body.iter().chain(shapes.eyes.iter().flatten()).flatten();
+
+    numbers.chain(&shapes.view_box).all(|value| value.is_finite())
 }
 
 /// The most that a point turns off its way in a frame once something happens.
@@ -187,12 +207,7 @@ fn should_stay_in_one_piece_whatever_it_is_told_to_do() {
             bot.play(*gesture);
             run(&mut bot, 1);
 
-            let body = body_of(&bot);
-            let sides = [0, 1].map(|axis| {
-                let places = || body.iter().map(|point| point[axis]);
-
-                places().fold(f64::MIN, f64::max) - places().fold(f64::MAX, f64::min)
-            });
+            let sides = sides_of(&bot);
             let smallest = if *gesture == Gesture::Pop { 0.0 } else { 48.0 };
 
             assert!(height_of(&bot) > -45.0, "{gesture} flies away");
@@ -257,8 +272,72 @@ fn should_survive_odd_gestures() {
 
         bot.play(gesture.clone());
         run(&mut bot, 90);
-        assert!(body_of(&bot).iter().flatten().all(|value| value.is_finite()), "{gesture:?}");
+        assert!(is_drawable(&bot), "{gesture:?}");
     }
+}
+
+#[test]
+fn should_survive_odd_states() {
+    let odd = [
+        StateSpec::new("breathless").breath(0.0, 0.0),
+        StateSpec::new("deep").breath(f64::INFINITY, 3.0),
+        StateSpec::new("ageless").still(f64::NAN),
+        StateSpec::new("ancient").still(f64::INFINITY),
+        StateSpec::new("lost").pose([(Channel::Yaw, f64::NAN), (Channel::Puff, f64::INFINITY)]),
+        // There is nothing to divide by when it begins.
+        StateSpec::new("sway").motion(|pose, beat| pose.tilt += beat.since.sin() / beat.since),
+        StateSpec::new("furious").tint(Color::Cherry, f64::INFINITY),
+        StateSpec::new("cold").tint(Color::Sky, f64::NAN),
+    ];
+    let usual = body_of(&Bot::new(ada()));
+
+    for state in odd {
+        for animate in [Animate::Always, Animate::Hover] {
+            let options = ada().color(Rgb::hex(0x80_80_80)).state(state.clone()).animate(animate);
+            let mut bot = Bot::new(options);
+
+            assert!(is_drawable(&bot), "{state:?}");
+            run(&mut bot, 30);
+            assert!(is_drawable(&bot), "{state:?} after a while");
+
+            bot.update(ada());
+            run(&mut bot, 300);
+            assert!(longest_step(&usual, &body_of(&bot)) < 3.0, "{state:?} leaves something");
+        }
+    }
+}
+
+#[test]
+fn should_go_on_with_a_state_that_is_written_on_every_frame() {
+    let write = || {
+        let enter = GestureSpec::new(0.6).motion(|pose, _| pose.x += 10.0);
+        let every = GestureSpec::new(0.3).motion(|pose, _| pose.tilt += 8.0);
+
+        ada().state(StateSpec::new("own").enter(enter).every(every, 1.0))
+    };
+    let [mut once, mut always] = [0; 2].map(|_| Bot::new(ada()));
+
+    once.update(write());
+
+    for frame in 0..150 {
+        always.update(write());
+        run(&mut once, 1);
+        run(&mut always, 1);
+        assert_eq!(always.drawing().shapes(), once.drawing().shapes(), "frame {frame}");
+    }
+}
+
+#[test]
+fn should_tell_apart_gestures_that_only_differ_in_their_code() {
+    let mut bot = Bot::new(ada());
+
+    bot.play(GestureSpec::new(1.0).motion(|pose, _| pose.x += 20.0));
+    bot.play(GestureSpec::new(1.0).motion(|pose, _| pose.tilt += 30.0));
+    run(&mut bot, 30);
+
+    let drawing = bot.drawing();
+
+    assert!(drawing.pose().x > 10.0 && drawing.pose().tilt > 15.0);
 }
 
 #[test]
@@ -360,6 +439,22 @@ fn should_follow_the_pointer_when_asked_to() {
 }
 
 #[test]
+fn should_turn_to_what_it_looks_at_from_any_side() {
+    for yaw in [1.0, 2.2, PI, -PI, 40.0] {
+        let mut bot = Bot::new(ada().state(StateSpec::new("away").pose([(Channel::Yaw, yaw)])));
+
+        run(&mut bot, 10);
+        bot.look_at([6000.0, 32.0]);
+        run(&mut bot, 300);
+
+        // It keeps a hint of where it was looking.
+        let turned = bot.drawing().pose().yaw - yaw / 4.0;
+
+        assert!((0.5..0.7).contains(&turned), "{turned} from {yaw}");
+    }
+}
+
+#[test]
 fn should_look_where_it_is_told_rather_than_at_the_pointer() {
     let mut bot = Bot::new(ada().follow(true).look_at([-600.0, 32.0]));
 
@@ -406,6 +501,40 @@ fn should_never_rest_with_its_eyes_shut() {
             let eyes = bot.drawing().shapes().eyes;
 
             assert!(longest_step(&open[0], &eyes[0]) < 0.5, "{name} after {frames} frames");
+        }
+    }
+}
+
+#[test]
+fn should_change_its_eyes_even_if_it_rests() {
+    let big = resting().eyes(Eyes::Big);
+    let mut bot = Bot::new(resting().eyes(Eyes::Pill));
+
+    bot.update(big.clone());
+
+    while bot.advance(FRAME) {}
+
+    let [goal, eyes] =
+        [Drawing::still(&big), bot.drawing()].map(|drawing| drawing.shapes().eyes.concat());
+
+    assert!(longest_step(&goal, &eyes) < 0.01, "{}", longest_step(&goal, &eyes));
+}
+
+#[test]
+fn should_stay_in_one_piece_however_fast_it_lives() {
+    for speed in [2.0, 8.0, 1e8] {
+        let mut bot = Bot::new(ada().shape(Shape::Circle).interactive(true).speed(speed));
+
+        bot.set_pointer([60.0, 32.0]);
+        bot.press();
+
+        for frame in 0..40 {
+            bot.advance(0.05);
+
+            let sides = sides_of(&bot);
+
+            assert!(sides[0].max(sides[1]) < 110.0, "{speed}, {frame}: {sides:?}");
+            assert!(sides[0].min(sides[1]) > 48.0, "{speed}, {frame}: {sides:?}");
         }
     }
 }
@@ -500,11 +629,7 @@ fn should_survive_odd_options() {
         bot.release();
         run(&mut bot, 30);
 
-        let shapes = bot.drawing().shapes();
-        let numbers = shapes.body.iter().chain(shapes.eyes.iter().flatten()).flatten();
-
-        assert!(numbers.copied().all(f64::is_finite), "{options:?}");
-        assert!(shapes.view_box.iter().all(|side| side.is_finite()), "{options:?}");
+        assert!(is_drawable(&bot), "{options:?}");
     }
 }
 

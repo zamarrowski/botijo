@@ -1,10 +1,10 @@
 use crate::{
     core::{
         color::Rgb,
-        geometry::{Point, clamp, is_sound, middle_of, round},
+        geometry::{Point, clamp, middle_of, round, sound},
     },
     look::{Look, attention_to, level_of},
-    motion::pose::{Channel, Pose},
+    motion::pose::Pose,
     options::Options,
     render::{
         badge::{Badge, BadgeCorner, badge_opacity},
@@ -81,18 +81,13 @@ impl Drawing {
     /// ```
     pub fn posed(options: &Options, time: f64, change: impl FnOnce(&mut Pose)) -> Self {
         let look = Look::of(options);
-        let time = if is_sound(time) { time } else { 0.0 };
+        let time = sound(time);
         let attention = options.look_at.and_then(|point| attention_to(options.size, point));
         let usual = look.pose_at(time, level_of(options), attention);
         let mut pose = usual;
 
         change(&mut pose);
-
-        for channel in Channel::ALL {
-            if !is_sound(pose[*channel]) {
-                pose[*channel] = usual[*channel];
-            }
-        }
+        pose = pose.or(&usual);
 
         let moment = Moment {
             gaze: gaze_of(look.rig.traits.eyes, &pose, time, look.glyph),

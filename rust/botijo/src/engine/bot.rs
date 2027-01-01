@@ -17,10 +17,10 @@ use crate::{
         gestures::{Gesture, GestureSpec, RECOIL, jolt},
         life::{blink_at, ease, glance_at, lid_at, noise},
         pose::{Channel, Pose},
-        springs::{integrate, is_calm},
+        springs::{SAFE_STEP, integrate, is_calm},
         states::Beat,
     },
-    options::{Animate, Options},
+    options::{Animate, FASTEST, Options},
     render::{
         eyes::{Gaze, gaze_of},
         rig::Rig,
@@ -74,7 +74,7 @@ pub(crate) struct Posture {
 impl Posture {
     /// The posture of the still drawing, where all movement starts.
     fn still(look: &Look, level: Option<f64>, attention: Option<Point>) -> Self {
-        let time = look.state.still;
+        let time = look.still();
         let pose = look.pose_at(time, level, attention);
         let Rig { figure, traits, tones, .. } = &look.rig;
 
@@ -262,13 +262,21 @@ impl Bot {
         }
 
         let seconds = clamp(seconds, 0.0, LONGEST_FRAME);
-        let count = (seconds / LONGEST_STEP).ceil().max(1.0);
+        let speed = self.speed();
+        // Springs go through the time of the bot, which may be faster than ours.
+        let count = (seconds / LONGEST_STEP).max(seconds * speed / SAFE_STEP).ceil().max(1.0);
 
         for _ in 0..count as u32 {
-            self.is_awake = self.step(seconds / count);
+            self.is_awake = self.step(seconds / count * speed);
         }
 
         self.is_awake
+    }
+
+    fn speed(&self) -> f64 {
+        let speed = self.options.speed;
+
+        if is_sound(speed) { clamp(speed, 0.0, FASTEST) } else { 1.0 }
     }
 
     /// The bot the way it is right now.
@@ -343,8 +351,6 @@ impl Bot {
     }
 
     fn step(&mut self, seconds: f64) -> bool {
-        let speed = self.options.speed;
-        let seconds = seconds * if is_sound(speed) { speed.max(0.0) } else { 1.0 };
         let attention = self.attention();
         let target = self.heading(attention);
         let leap = match attention {
@@ -354,7 +360,9 @@ impl Bot {
         let Posture { pose, speed, .. } = &mut self.posture;
 
         integrate(pose, speed, &target, seconds, 1.0 + leap);
-        self.move_eyes(seconds, leap);
+
+        let is_looking = self.move_eyes(seconds, leap);
+
         self.recolor(seconds);
 
         let is_morphing = self.posture.form.morph(&self.look.rig.figure, seconds);
@@ -370,6 +378,7 @@ impl Bot {
         let Posture { pose, speed, skin, acts, fade, .. } = &self.posture;
 
         self.is_invited()
+            || is_looking
             || is_morphing
             || !skin.is_calm()
             || !acts.is_empty()
@@ -384,7 +393,7 @@ impl Bot {
         let mut pose = if self.is_invited() {
             self.life(level, attention)
         } else {
-            self.look.pose_at(self.look.state.still, level, attention)
+            self.look.pose_at(self.look.still(), level, attention)
         };
 
         self.react(&mut pose);
@@ -447,7 +456,8 @@ impl Bot {
         blink_at(*time, phase).max(lid_at(*time - *leapt))
     }
 
-    fn move_eyes(&mut self, seconds: f64, leap: f64) {
+    /// Returns whether its eyes still have to move.
+    fn move_eyes(&mut self, seconds: f64, leap: f64) -> bool {
         let blink = if self.can_blink() { self.blink(leap) } else { 0.0 };
         let eyes = self.look.rig.traits.eyes;
         let Posture { pose, time, gaze, goal, lid, .. } = &mut self.posture;
@@ -455,8 +465,11 @@ impl Bot {
         let aim = goal_of(goal.take(), eyes, pose, *time, self.look.glyph);
 
         *lid = if next < OPEN { 0.0 } else { next };
-        chase_gaze(gaze, &aim.gaze, chase(GAZE_RATE, seconds));
+
+        let is_moving = chase_gaze(gaze, &aim.gaze, chase(GAZE_RATE, seconds));
+
         *goal = Some(aim);
+        is_moving || *lid > 0.0
     }
 
     fn recolor(&mut self, seconds: f64) {
