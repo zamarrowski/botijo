@@ -81,8 +81,8 @@ needs. What your app had drawn behind it stays there.
 
 Without a profile it draws with half blocks in 24 bits of colour, which works nearly
 everywhere. `ask_terminal` asks the terminal what it is and which colour it has behind the
-text, also over SSH and inside of tmux. Then bots have up to four times the detail, and their
-edges melt into the background. You can also choose by hand:
+text, also over SSH and inside of tmux. Then bots have up to four times the detail, and glass
+lets your background through. You can also choose by hand:
 
 ```rust
 Botijo::new().blocks(Blocks::Quadrant).colors(Colors::Ansi256).background(Rgb(26, 27, 38))

@@ -12,7 +12,7 @@ use crate::state::BotijoState;
 /// Without more, it draws with half blocks in 24 bits of colour, which is right
 /// in nearly any terminal. With the profile that
 /// [`ask_terminal`](crate::ask_terminal) returns it uses the finest blocks that
-/// yours can show, and the edges of the bots melt into its background.
+/// yours can show, and glass lets its background through.
 ///
 /// ```
 /// use botijo::terminal::Blocks;

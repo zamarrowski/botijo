@@ -5,6 +5,7 @@ use super::{
     cells::Cell,
     colors::{CellColor, Colors, Duotone},
     dots::{Dot, dots_of},
+    edge::sharpen,
     eyes::{Eyes, upright},
     fit::extent_of,
     grid::Grid,
@@ -77,6 +78,7 @@ pub(super) struct Sketch {
     solid: f32,
     /// Whether its edge is softer than its dots, mixed with what is behind it.
     /// That takes a colour for each dot, or a line that would break otherwise.
+    /// If only some of them could be mixed, the rest would stick out.
     is_soft: bool,
 }
 
@@ -145,7 +147,7 @@ impl Sketch {
         };
 
         if colors != Colors::None && dots >= CLEAR {
-            sketch.dots = dots_of(pixels, across, down, |_, _| false);
+            sketch.place_dots(dots_of(pixels, across, down, |_, _| false));
 
             return sketch;
         }
@@ -153,7 +155,7 @@ impl Sketch {
         let eyes =
             Eyes::placed(&shapes.eyes, |point| point.map(|at| margin + at * unit)).grown(EDGE);
 
-        sketch.dots = dots_of(pixels, across, down, |x, y| eyes.cover(x, y));
+        sketch.place_dots(dots_of(pixels, across, down, |x, y| eyes.cover(x, y)));
         sketch.marks = vec![None; sketch.dots.len()];
         sketch.place_eyes(drawing, shapes);
 
@@ -167,6 +169,14 @@ impl Sketch {
         }
 
         sketch
+    }
+
+    fn place_dots(&mut self, dots: Vec<Dot>) {
+        self.dots = dots;
+
+        if !self.is_soft {
+            sharpen(&mut self.dots, self.grid.count(), self.solid);
+        }
     }
 
     /// Fits the eyes to the grid.
@@ -257,7 +267,8 @@ impl Sketch {
         let blocks = self.grid.blocks;
         // With only 16 colours there is nothing in between two of them.
         let ground = ground.filter(|_| paints.colors != Colors::Ansi16).map(shade);
-        let least = self.least_in(column, row, ground.is_some());
+        let mixed = ground.filter(|_| self.is_soft);
+        let least = if mixed.is_some() { FAINT } else { self.solid };
         let mut shades = [None; MOST];
         let mut count = 0;
 
@@ -276,7 +287,7 @@ impl Sketch {
             .into_iter()
             .find(|marks| *marks > 0)
             .unwrap_or_default();
-        let Split { filled, front, back } = Split::of(&shades[..count], ground, marks);
+        let Split { filled, front, back } = Split::of(&shades[..count], mixed, marks);
         let [color, background] =
             [front, back].map(|shade| shade.and_then(|shade| paints.closest(rgb(shade))));
 
@@ -299,19 +310,6 @@ impl Sketch {
         match smooth(filled, common, marks) {
             0 => Cell::EMPTY,
             dots => Cell { symbol: blocks.symbol(dots), color, background },
-        }
-    }
-
-    /// How visible a dot of a cell has to be to be part of the bot. Where the
-    /// background shows, half a dot is none. Otherwise the whole cell would take
-    /// some of its colour, and the bot would have a halo.
-    fn least_in(&self, column: u16, row: u16, is_known: bool) -> f32 {
-        let is_gap = |dot: usize| self.dots[dot][3] < self.solid / 2.0;
-
-        match is_known {
-            true if self.is_soft => FAINT,
-            true if !self.grid.dots_of(column, row).any(is_gap) => FAINT,
-            _ => self.solid,
         }
     }
 

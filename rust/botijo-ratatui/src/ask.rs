@@ -11,7 +11,9 @@ use botijo::terminal::Profile;
 /// terminal never answers. Half a second is plenty for that.
 ///
 /// It is fine to call it in raw mode or out of it, and when there is no terminal
-/// at all. On Windows it asks nothing and goes by the environment.
+/// at all. On Windows it asks nothing and goes by the environment. The same if
+/// somebody has already typed something, which is for whoever reads next. What is
+/// typed while it waits for the answers gets lost among them.
 pub fn ask_terminal(limit: Duration) -> Profile {
     let mut profile = Profile::from_env();
 
@@ -33,6 +35,7 @@ mod platform {
 
     use botijo::terminal::Profile;
     use rustix::{
+        io::ioctl_fionread,
         process::getpgrp,
         termios::{OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcgetpgrp, tcsetattr},
     };
@@ -44,12 +47,17 @@ mod platform {
         before: Termios,
     }
 
+    /// Whether somebody has typed something that nobody has read.
+    fn has_keys(terminal: &File) -> bool {
+        ioctl_fionread(terminal).is_ok_and(|count| count > 0)
+    }
+
     impl Quiet {
         fn new() -> io::Result<Self> {
             let terminal = File::options().read(true).write(true).open("/dev/tty")?;
 
             // Whoever is in the background must not touch the terminal.
-            if tcgetpgrp(&terminal)? != getpgrp() {
+            if tcgetpgrp(&terminal)? != getpgrp() || has_keys(&terminal) {
                 return Err(io::ErrorKind::ResourceBusy.into());
             }
 
@@ -62,7 +70,14 @@ mod platform {
             raw.special_codes[SpecialCodeIndex::VTIME] = 1;
             tcsetattr(&terminal, OptionalActions::Now, &raw)?;
 
-            Ok(Self { terminal, before })
+            let quiet = Self { terminal, before };
+
+            // A line by half was out of sight until now.
+            if has_keys(&quiet.terminal) {
+                return Err(io::ErrorKind::ResourceBusy.into());
+            }
+
+            Ok(quiet)
         }
     }
 
@@ -82,7 +97,7 @@ mod platform {
         let start = Instant::now();
         let mut replies = Vec::new();
 
-        quiet.terminal.write_all(Profile::QUESTIONS.as_bytes())?;
+        quiet.terminal.write_all(profile.questions().as_bytes())?;
 
         while start.elapsed() < limit {
             let mut chunk = [0; 256];

@@ -38,7 +38,8 @@ const DIM: Style = Style::new().add_modifier(Modifier::DIM);
 const BOLD: Style = Style::new().add_modifier(Modifier::BOLD);
 
 const NAMES: [&str; 5] = ["ada", "linus", "grace", "margaret", "dennis"];
-const TASKS: [&str; 8] = [
+/// Twice as many as agents, so that nobody takes up what another one is doing.
+const TASKS: [&str; NAMES.len() * 2] = [
     "Fix the login form",
     "Make the search faster",
     "Write the release notes",
@@ -47,6 +48,8 @@ const TASKS: [&str; 8] = [
     "Clean up old branches",
     "Test the checkout",
     "Draw the new icons",
+    "Speed up the build",
+    "Answer the new issues",
 ];
 
 /// What an agent does for some seconds, and what it says about it.

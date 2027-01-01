@@ -3,11 +3,21 @@ use std::env;
 use super::{blocks::Blocks, colors::Colors};
 use crate::core::color::Rgb;
 
+/// The questions that a terminal understands. It writes the others, or a part of
+/// them, on the screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Questions {
+    None,
+    /// All but the one about its colours, as GNU screen does.
+    Most,
+    All,
+}
+
 /// What a terminal can show, as far as it is known.
 ///
 /// [`Profile::from_env`] takes it from the environment, which says little over
 /// SSH. Terminals also answer questions, and that is how to know the colour
-/// behind the text. Write the [`QUESTIONS`](Self::QUESTIONS) to the terminal in
+/// behind the text. Write the [`questions`](Self::questions) to the terminal in
 /// raw mode, and give everything it answers to [`hear`](Self::hear):
 ///
 /// ```no_run
@@ -18,7 +28,7 @@ use crate::core::color::Rgb;
 /// let mut replies = Vec::new();
 ///
 /// if profile.is_talkative() {
-///     io::stdout().write_all(Profile::QUESTIONS.as_bytes())?;
+///     io::stdout().write_all(profile.questions().as_bytes())?;
 ///     io::stdout().flush()?;
 ///
 ///     while !profile.hear(&replies) {
@@ -53,7 +63,7 @@ pub struct Profile {
     pub tmux: bool,
     /// Its name and its version, as it gives them.
     pub name: Option<String>,
-    is_simple: bool,
+    understands: Questions,
 }
 
 /// What is known of a terminal by its name: from which version on, and the
@@ -99,8 +109,14 @@ const COLORFUL: [&str; 14] = [
     "warp",
 ];
 
-/// The background that the terminal has to give back, if it knows that colour.
+/// Asks for the background that it has just been given, to see whether it knows
+/// that colour.
+const COLOR_QUESTION: &str = "\x1b[48;2;1;2;3m\x1bP$qm\x1b\\\x1b[m";
+/// What it answers if it does.
 const PROBE: [&str; 5] = ["48", "2", "1", "2", "3"];
+/// The colours of the background and of the text, its name, and the size of a
+/// cell. Every terminal answers the last one.
+const QUESTIONS: &str = "\x1b]11;?\x1b\\\x1b]10;?\x1b\\\x1b[>q\x1b[16t\x1b[c";
 
 /// The numbers of a version, such as `1.3.1` or `20240203-110809`.
 fn version_in(text: &str) -> [u32; 2] {
@@ -146,7 +162,7 @@ impl Default for Profile {
             pictures: false,
             tmux: false,
             name: None,
-            is_simple: false,
+            understands: Questions::All,
         }
     }
 }
@@ -155,17 +171,6 @@ impl Default for Profile {
 const ENDS: [&str; 2] = ["\x1b\\", "\x07"];
 
 impl Profile {
-    /// What to write to the terminal to know it better. It shows nothing on the
-    /// screen, and every terminal answers the last one.
-    pub const QUESTIONS: &str = concat!(
-        "\x1b]11;?\x1b\\",
-        "\x1b]10;?\x1b\\",
-        "\x1b[48;2;1;2;3m\x1bP$qm\x1b\\\x1b[m",
-        "\x1b[>q",
-        "\x1b[16t",
-        "\x1b[c",
-    );
-
     /// What the environment says: `TERM`, `COLORTERM`, `NO_COLOR` and a few more.
     pub fn from_env() -> Self {
         Self::from_variables(|name| env::var(name).ok().filter(|value| !value.is_empty()))
@@ -177,18 +182,24 @@ impl Profile {
         let has = |name: &str| term.contains(name) || program.contains(name);
         let is_modern = get("WT_SESSION").is_some();
         let tmux = get("TMUX").is_some();
+        // Each of them may run inside of the other. Over SSH only this name is left.
+        let is_screen = !term.starts_with("tmux")
+            && (get("STY").is_some() || (!tmux && term.starts_with("screen")));
         let has_all = get("COLORTERM")
             .is_some_and(|value| ["truecolor", "24bit"].contains(&&*value))
             || COLORFUL.into_iter().any(has);
 
         let colors = if get("NO_COLOR").is_some() || term == "dumb" {
             Colors::None
+        // It makes others out of the numbers of those that it does not have.
+        } else if is_screen {
+            Colors::Ansi256
         // Tmux turns them into those that its own terminal has.
         } else if has_all || is_modern || tmux || cfg!(windows) {
             Colors::True
         } else if term.is_empty() {
             Colors::None
-        } else if term.contains("256") || get("STY").is_some() {
+        } else if term.contains("256") {
             Colors::Ansi256
         } else {
             Colors::Ansi16
@@ -199,19 +210,30 @@ impl Profile {
             term => ["linux", "dumb"].contains(&term),
         };
         let blocks = if is_simple { Blocks::Half } else { Blocks::Quadrant };
-        let mut profile = Self { blocks, colors, tmux, is_simple, ..Self::default() };
+        let known = KNOWN.iter().rfind(|known| !is_screen && has(known.name));
+        let blocks = known.map_or(blocks, |known| known.blocks);
 
-        if let Some(known) = KNOWN.iter().rfind(|known| has(known.name)) {
-            profile.blocks = known.blocks;
-        }
+        let understands = match (is_simple, is_screen) {
+            (true, _) => Questions::None,
+            (_, true) => Questions::Most,
+            _ => Questions::All,
+        };
 
-        profile
+        Self { blocks, colors, tmux, understands, ..Self::default() }
     }
 
     /// Whether it makes sense to ask it anything. The simplest terminals would
     /// write the questions on the screen.
     pub fn is_talkative(&self) -> bool {
-        !self.is_simple
+        self.understands != Questions::None
+    }
+
+    /// What to write to the terminal to know it better. It shows nothing on the
+    /// screen, and every terminal answers the last question.
+    pub fn questions(&self) -> String {
+        let color = if self.understands == Questions::All { COLOR_QUESTION } else { "" };
+
+        [color, QUESTIONS].concat()
     }
 
     /// Takes note of what the terminal has answered, given everything that it has
@@ -311,6 +333,25 @@ mod tests {
         assert_eq!(colors_of(&[term("dumb")]), Colors::None);
         assert_eq!(colors_of(&[]), Colors::None);
         assert_eq!(colors_of(&[term("xterm-kitty"), ("NO_COLOR", "1")]), Colors::None);
+    }
+
+    #[test]
+    fn should_not_take_gnu_screen_for_the_terminal_around_it() {
+        let inside =
+            |term| profile_of(&[("TERM", term), ("STY", "1.pts-0"), ("COLORTERM", "truecolor")]);
+
+        for term in ["screen", "screen.xterm-256color", "screen.xterm-kitty"] {
+            let profile = inside(term);
+
+            assert_eq!((profile.colors, profile.blocks), (Colors::Ansi256, Blocks::Quadrant));
+            assert!(!profile.questions().contains("\x1bP"), "{term}");
+            // It may be at the other end of an SSH connection.
+            assert_eq!(profile_of(&[("TERM", term)]).questions(), profile.questions());
+        }
+
+        // A tmux that somebody opened in there.
+        assert_eq!(inside("tmux-256color").colors, Colors::True);
+        assert!(profile_of(&[("TERM", "screen"), ("TMUX", "x")]).questions().contains("\x1bP"));
     }
 
     #[test]

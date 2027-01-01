@@ -63,6 +63,8 @@ struct Pictured {
 struct Shown {
     drawing: Drawing,
     sketch: Sketch,
+    /// The colour of the text around it, which its eyes may have.
+    text: Rgb,
     /// The colour behind each cell.
     grounds: Vec<Option<Rgb>>,
 }
@@ -137,11 +139,13 @@ impl CellPainter {
         self.again()
     }
 
-    /// The colour behind the bot. The edge of its body is mixed with it, so
-    /// that it looks smooth. Without one, the edge is made of whole dots.
+    /// The colour behind the bot, which shows through a body of glass. With
+    /// [half blocks](Blocks::Half) the edge of any body is mixed with it, so that
+    /// it looks smooth. The rest have too few colours in a cell for that, and
+    /// there the edge is made of whole dots, as it is without a background.
     pub fn background(mut self, color: impl Into<Option<Rgb>>) -> Self {
         self.ground = color.into();
-        self
+        self.again()
     }
 
     /// The colour of the text around the bot, which the eyes of a bot of glass
@@ -230,12 +234,15 @@ impl CellPainter {
             return &self.cells;
         }
 
-        let is_still = |shown: &Shown| shown.sketch.grid.size == size && shown.is_still(drawing);
+        let text = self.text_over(grounds[grounds.len() / 2]);
+        let is_still = |shown: &Shown| {
+            shown.sketch.grid.size == size && shown.text == text && shown.is_still(drawing)
+        };
         let shown = self.shown.take().filter(is_still);
         let is_new = shown.as_ref().is_none_or(|shown| shown.grounds != grounds);
         let (drawing, sketch) = match shown {
             Some(Shown { drawing, sketch, .. }) => (drawing, sketch),
-            None => (drawing.clone(), self.sketch(drawing, size, grounds[grounds.len() / 2])),
+            None => (drawing.clone(), self.sketch(drawing, size, text)),
         };
 
         if is_new {
@@ -248,7 +255,7 @@ impl CellPainter {
             self.cells.replace(size[0].into(), cells);
         }
 
-        self.shown = Some(Shown { drawing, sketch, grounds });
+        self.shown = Some(Shown { drawing, sketch, text, grounds });
         self.pictured = None;
         &self.cells
     }
@@ -288,8 +295,7 @@ impl CellPainter {
         self
     }
 
-    fn sketch(&mut self, drawing: &Drawing, size: [u16; 2], ground: Option<Rgb>) -> Sketch {
-        let text = self.text_over(ground);
+    fn sketch(&mut self, drawing: &Drawing, size: [u16; 2], text: Rgb) -> Sketch {
         let shapes = drawing.shapes();
         // Glass lets the text show through.
         let ink = if shapes.finish == Finish::Glass { text } else { shapes.colors.ink };
@@ -374,7 +380,7 @@ mod tests {
     use crate::{
         core::{colors::Color, shapes::Shape},
         engine::Bot,
-        motion::{gestures::Gesture, states::State},
+        motion::{gestures::Gesture, pose::Channel, states::State},
         options::Options,
         render::badge::Badge,
         terminal::{Cell, CellColor},
@@ -576,11 +582,45 @@ mod tests {
 
     #[test]
     fn should_follow_a_background_that_changes() {
-        let mut painter = CellPainter::new();
-        let drawing = still(&circle(), &painter, 16, 8);
-        let dark = painter.paint_over(&drawing, 16, 8, |_, _| Some(Rgb::BLACK)).clone();
-        let light = painter.paint_over(&drawing, 16, 8, |_, _| Some(Rgb::WHITE)).clone();
+        for finish in [Finish::Gloss, Finish::Glass] {
+            let paint = |painter: &mut CellPainter, ground| {
+                let drawing = still(&circle().finish(finish), painter, 16, 8);
 
-        assert_ne!(dark, light);
+                painter.paint_over(&drawing, 16, 8, |_, _| Some(ground)).clone()
+            };
+            let mut painter = CellPainter::new();
+
+            for ground in [Rgb::WHITE, Rgb::BLACK, Rgb::WHITE] {
+                let expected = paint(&mut CellPainter::new(), ground);
+
+                assert_eq!(paint(&mut painter, ground), expected, "{finish} over {ground}");
+            }
+        }
+    }
+
+    #[test]
+    fn should_forget_its_pixels_when_the_background_changes() {
+        let drawing = Drawing::still(&circle().finish(Finish::Glass));
+        let mut painter = CellPainter::new().background(Rgb::WHITE);
+        let light = painter.pixels(&drawing, 8, 4).clone();
+        let mut painter = painter.background(Rgb::BLACK);
+
+        assert_ne!(*painter.pixels(&drawing, 8, 4), light);
+    }
+
+    #[test]
+    fn should_survive_any_pose() {
+        let values = [-9e8, -40.0, -1.0, 0.0, 40.0, 9e8];
+        let poses = Channel::ALL.iter().flat_map(|channel| values.map(|value| (*channel, value)));
+
+        for (channel, value) in poses {
+            let drawing = Drawing::posed(&circle(), 0.0, |pose| pose[channel] = value);
+
+            for blocks in Blocks::ALL {
+                CellPainter::new().blocks(*blocks).paint(&drawing, 12, 6);
+            }
+
+            CellPainter::new().pixels(&drawing, 12, 6);
+        }
     }
 }

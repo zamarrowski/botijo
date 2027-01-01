@@ -210,11 +210,19 @@ fn filled(
     })
 }
 
+/// No terminal has a square as far as this, whatever the bot does.
+const FAR: f64 = 1e6;
+
+/// The square that is closest to a place.
+fn square_at(place: f64) -> i32 {
+    place.round().clamp(-FAR, FAR) as i32
+}
+
 /// How far the eyes have to go to the side to be within the body.
 fn inwards(corners: &[[i32; 2]], sizes: &[[i32; 2]], [low, high]: [f64; 2]) -> i32 {
     let start = corners.iter().map(|corner| corner[0]).min().unwrap_or_default();
     let end = corners.iter().zip(sizes).map(|(corner, size)| corner[0] + size[0]).max();
-    let [low, high] = [low.round() as i32, high.round() as i32];
+    let [low, high] = [low, high].map(square_at);
     let [before, after] = [low - start, end.unwrap_or_default() - high];
 
     // When they do not fit, neither side is better than the other.
@@ -316,7 +324,7 @@ impl Eyes {
         middles
             .iter()
             .zip(&halves)
-            .map(|(middle, half)| [0, 1].map(|axis| (middle[axis] - half[axis]).round() as i32))
+            .map(|(middle, half)| [0, 1].map(|axis| square_at(middle[axis] - half[axis])))
             .collect()
     }
 }

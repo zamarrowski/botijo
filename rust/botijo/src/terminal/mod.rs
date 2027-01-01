@@ -10,6 +10,7 @@ mod blocks;
 mod cells;
 mod colors;
 mod dots;
+mod edge;
 mod eyes;
 mod fit;
 mod grid;
