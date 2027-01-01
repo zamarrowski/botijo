@@ -10,8 +10,23 @@ repository.workspace = true
 homepage.workspace = true
 readme = "README.md"
 
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+## Draws bots with real pixels in the terminals that can show pictures.
+pixels = ["dep:png"]
+
 [dependencies]
-botijo = { workspace = true }
+botijo = { workspace = true, features = ["terminal"] }
+png = { version = "0.18.1", optional = true }
+ratatui-core = "0.1.1"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process", "termios"] }
+
+[dev-dependencies]
+png = "0.18.1"
 ratatui = "0.30.0"
 
 [lints]

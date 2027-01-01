@@ -11,7 +11,14 @@ homepage.workspace = true
 readme = "README.md"
 
 [dependencies]
-botijo = { workspace = true }
+botijo = { workspace = true, features = ["png", "terminal"] }
+botijo-ratatui = { version = "0.1.0", path = "../botijo-ratatui", features = ["pixels"] }
+lexopt = "0.3"
+ratatui = { version = "0.30.0", default-features = false, features = ["crossterm"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["event", "fs", "process", "pty", "termios"] }
+signal-hook = "0.3"
 
 [lints]
 workspace = true
@@ -19,3 +26,5 @@ workspace = true
 [[bin]]
 name = "botijo"
 path = "src/main.rs"
+# The docs of the library have the same name.
+doc = false
