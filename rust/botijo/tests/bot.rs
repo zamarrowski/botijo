@@ -175,7 +175,7 @@ fn should_finish_a_turn_before_it_starts_another() {
     assert!(bot.drawing().shapes().eyes[1].is_empty(), "it has started over");
 
     run(&mut bot, 60);
-    assert!(!bot.drawing().shapes().eyes[1].is_empty());
+    assert_ne!(bot.drawing().shapes().eyes[1], [] as [[f64; 2]; 0]);
 }
 
 #[test]

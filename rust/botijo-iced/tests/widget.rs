@@ -328,7 +328,7 @@ fn should_come_out_of_nothing_only_once() {
     assert!(born * 2 < whole, "{born} of {whole}");
 
     // It goes out of sight and comes back.
-    assert!(show(WINDOW.height).painted.is_empty());
+    assert_eq!(show(WINDOW.height).painted.len(), 0);
     assert_eq!(area(show(1.0).picture()), whole);
 }
 
@@ -365,13 +365,13 @@ fn should_publish_clicks_and_keep_them_for_itself() {
     app.cursor = Cursor::Available(OVER);
     app.frame(&[], card(bot()));
 
-    assert!(app.frame(&[pressed()], card(bot())).messages.is_empty());
+    assert_eq!(app.frame(&[pressed()], card(bot())).messages.len(), 0);
     assert_eq!(app.frame(&[released()], card(bot())).messages, ["bot"]);
 
     // It starts on the bot and ends somewhere else.
     app.frame(&[pressed()], card(bot()));
     app.cursor = Cursor::Available(Point::new(700.0, 500.0));
-    assert!(app.frame(&[released()], card(bot())).messages.is_empty());
+    assert_eq!(app.frame(&[released()], card(bot())).messages.len(), 0);
 }
 
 #[test]

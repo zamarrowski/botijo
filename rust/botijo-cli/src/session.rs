@@ -1,11 +1,10 @@
 use std::{
     io::{self, BufWriter, Stdout, Write, stdout},
-    panic, process,
+    panic,
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
-    thread,
     time::{Duration, Instant},
 };
 
@@ -72,6 +71,7 @@ fn watch_signals(signal: &Arc<AtomicUsize>) -> io::Result<()> {
 }
 
 #[cfg(not(unix))]
+#[expect(clippy::unnecessary_wraps, reason = "it can fail on Unix")]
 fn watch_signals(_: &Arc<AtomicUsize>) -> io::Result<()> {
     Ok(())
 }
@@ -81,6 +81,8 @@ fn watch_signals(_: &Arc<AtomicUsize>) -> io::Result<()> {
 /// ends.
 #[cfg(unix)]
 fn leave_with_the_terminal() -> io::Result<()> {
+    use std::{process, thread};
+
     use signal_hook::{consts::SIGHUP, iterator::Signals};
 
     let mut signals = Signals::new([SIGHUP])?;

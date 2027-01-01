@@ -147,7 +147,7 @@ fn should_use_blocks_where_there_cannot_be_pictures() {
             .map(|widget| drawn(&widget, area, &mut BotijoState::new(circle())));
 
         assert_eq!(with, without);
-        assert!(pieces(&with).is_empty());
+        assert_eq!(pieces(&with), [] as [Position; 0]);
     }
 }
 

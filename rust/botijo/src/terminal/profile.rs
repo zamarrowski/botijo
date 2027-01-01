@@ -289,6 +289,7 @@ mod tests {
         })
     }
 
+    #[cfg(unix)]
     fn colors_of(variables: &[(&str, &str)]) -> Colors {
         profile_of(variables).colors
     }

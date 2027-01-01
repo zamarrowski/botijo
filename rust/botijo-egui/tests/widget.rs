@@ -220,9 +220,9 @@ fn should_play_a_gesture_and_rest_again() {
     let asked = app.frame(Vec::new(), |ui| ui.add(calm("ada")).play(Gesture::Hop));
 
     assert!(still.is_resting());
-    assert!(asked.sent.is_empty());
+    assert_eq!(asked.sent.len(), 0);
     assert!(!asked.is_resting());
-    assert!(!app.show(10, &calm("ada")).sent.is_empty());
+    assert_ne!(app.show(10, &calm("ada")).sent.len(), 0);
     assert!(app.show(600, &calm("ada")).is_resting());
 }
 
@@ -461,7 +461,7 @@ fn should_keep_its_life_when_it_has_an_id_and_changes_place() {
     });
 
     assert!(frame.is_resting());
-    assert!(frame.sent.is_empty());
+    assert_eq!(frame.sent.len(), 0);
 }
 
 #[test]

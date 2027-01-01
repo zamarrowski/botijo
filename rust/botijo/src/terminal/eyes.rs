@@ -478,6 +478,6 @@ mod tests {
         assert!(is_close(&upright(&leaning, 10.0), &straight));
         assert!(is_close(&upright(&leaning, 370.0), &straight));
         assert!(is_close(&upright(&leaning, 100.0), &leaning));
-        assert!(upright(&[], 10.0).is_empty());
+        assert_eq!(upright(&[], 10.0), [] as [[f64; 2]; 0]);
     }
 }

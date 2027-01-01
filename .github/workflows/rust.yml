@@ -1,0 +1,91 @@
+name: Rust
+
+# A change in how the library draws also changes the fixtures in `rust/`, or the
+# CI workflow fails, so this one never misses it.
+on:
+  push:
+    branches: [main]
+    paths: ['rust/**', '.github/workflows/rust.yml']
+  pull_request:
+    paths: ['rust/**', '.github/workflows/rust.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: rust
+
+env:
+  # Nobody is going to debug these builds.
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+
+      - run: cargo +stable fmt --all --check
+
+      - run: cargo +stable clippy --locked --all-targets --all-features -- -D warnings
+
+      - run: cargo +stable test --all-features
+
+      - run: cargo +stable test --package botijo --no-default-features
+
+      - run: cargo +stable doc --all-features --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+      - name: Check that macOS and Windows can build it
+        run: |
+          rustup target add --toolchain stable aarch64-apple-darwin x86_64-pc-windows-msvc
+          cargo +stable clippy --all-targets --all-features --target aarch64-apple-darwin -- -D warnings
+          cargo +stable clippy --all-targets --all-features --target x86_64-pc-windows-msvc -- -D warnings
+
+      - name: Check that the oldest Rust it says can build it
+        run: |
+          rustup toolchain install 1.88 --profile minimal
+          cargo +1.88 check --all-features
+
+  # One by one, because gpui and iced do not build together.
+  apps:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - crate: botijo-egui
+          - crate: botijo-iced
+          - crate: botijo-window
+          - crate: botijo-gpui
+          - crate: botijo-gpui
+            features: --no-default-features --features gpui-0-3
+            # Its docs are for the other one.
+            tests: --lib
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install what windows are made with
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libfontconfig-dev libwayland-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+
+      - run: rustup toolchain install stable --profile minimal --component clippy
+
+      - run: cargo +stable clippy --locked --package ${{ matrix.crate }} ${{ matrix.features }} --all-targets -- -D warnings
+
+      - run: cargo +stable test --package ${{ matrix.crate }} ${{ matrix.features }} ${{ matrix.tests }}

@@ -16,8 +16,7 @@ pub fn ask_terminal(limit: Duration) -> Profile {
     let mut profile = Profile::from_env();
 
     if profile.is_talkative() {
-        // Without answers, what is known has to do.
-        let _ = platform::ask(&mut profile, limit);
+        platform::ask(&mut profile, limit);
     }
 
     profile
@@ -73,7 +72,12 @@ mod platform {
         }
     }
 
-    pub(super) fn ask(profile: &mut Profile, limit: Duration) -> io::Result<()> {
+    pub(super) fn ask(profile: &mut Profile, limit: Duration) {
+        // Without answers, what is known has to do.
+        let _ = talk(profile, limit);
+    }
+
+    fn talk(profile: &mut Profile, limit: Duration) -> io::Result<()> {
         let mut quiet = Quiet::new()?;
         let start = Instant::now();
         let mut replies = Vec::new();
@@ -118,11 +122,9 @@ mod platform {
 
 #[cfg(not(unix))]
 mod platform {
-    use std::{io, time::Duration};
+    use std::time::Duration;
 
     use botijo::terminal::Profile;
 
-    pub(super) fn ask(_: &mut Profile, _: Duration) -> io::Result<()> {
-        Ok(())
-    }
+    pub(super) fn ask(_: &mut Profile, _: Duration) {}
 }

@@ -221,6 +221,6 @@ mod tests {
 
     #[test]
     fn should_manage_without_pixels() {
-        assert!(Palette::default().places_of(&[], MOST).is_empty());
+        assert_eq!(Palette::default().places_of(&[], MOST), [] as [u8; 0]);
     }
 }

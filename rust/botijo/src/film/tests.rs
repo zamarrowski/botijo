@@ -449,7 +449,7 @@ fn should_write_every_path_in_full_while_it_moves() {
             .flat_map(|path| path.split(';'))
             .collect();
 
-        assert!(!paths.is_empty());
+        assert_ne!(paths, [] as [&str; 0]);
         assert_eq!(paths.iter().find(|path| !is_whole(path)), None, "{finish}");
     }
 }

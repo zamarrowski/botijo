@@ -69,10 +69,10 @@ mod tests {
     fn should_keep_a_signal_until_somebody_looks() {
         let mut signals = Signals::listen(&[SIGUSR1]).expect("it can listen");
 
-        assert!(signals.take().is_empty());
+        assert_eq!(signals.take(), [] as [i32; 0]);
         raise(SIGUSR1).expect("it can be raised");
         raise(SIGUSR1).expect("it can be raised");
         assert_eq!(signals.take(), [SIGUSR1]);
-        assert!(signals.take().is_empty());
+        assert_eq!(signals.take(), [] as [i32; 0]);
     }
 }

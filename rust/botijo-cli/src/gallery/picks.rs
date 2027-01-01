@@ -329,7 +329,7 @@ mod tests {
         for _ in 0..200 {
             picks.shuffle(&mut dice);
             assert!(NAMES.contains(&picks.name.as_str()));
-            assert!(!picks.command().is_empty());
+            assert_ne!(picks.command(), "");
         }
     }
 }

@@ -244,5 +244,5 @@ fn should_be_a_widget_like_any_other() {
     let mut buffer = Buffer::empty(area);
 
     Card(&mut BotijoState::new("ada")).render(area, &mut buffer);
-    assert!(!drawn(&buffer, area).is_empty());
+    assert_ne!(drawn(&buffer, area), [] as [Position; 0]);
 }

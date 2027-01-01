@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(painted(8, 4, CELL).size(), [80, 80]);
         assert_eq!(painted(12, 5, [9, 19]).size(), [108, 95]);
         assert_eq!(painted(0, 4, CELL).size(), [0, 0]);
-        assert!(painted(4, 0, CELL).premultiplied().is_empty());
+        assert_eq!(painted(4, 0, CELL).premultiplied(), [] as [[u8; 4]; 0]);
     }
 
     #[test]
