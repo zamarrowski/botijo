@@ -19,6 +19,7 @@ import { botijoUrl } from '../../src/server/url.ts'
 import type { Case } from './cases.ts'
 import { CASES, DEFINITIONS, NAMES } from './cases.ts'
 import { livesOf } from './lives.ts'
+import { picturesOf } from './pictures.ts'
 
 const FOLDER = new URL('../../rust/botijo/tests/fixtures/', import.meta.url)
 
@@ -75,7 +76,7 @@ const QUERIES: readonly string[] = [
   '/ada?animate=yes&speed=1e9&size=99999&shadow=off&lookAt=4&label=%3Cb%3E',
 ]
 
-mkdirSync(FOLDER, { recursive: true })
+mkdirSync(new URL('pictures/', FOLDER), { recursive: true })
 
 write(
   'traits',
@@ -122,3 +123,7 @@ write(
     }
   }),
 )
+
+for (const [name, picture] of picturesOf()) {
+  writeFileSync(new URL(`pictures/${name}.png`, FOLDER), picture)
+}

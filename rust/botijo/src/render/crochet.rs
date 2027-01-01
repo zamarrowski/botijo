@@ -28,6 +28,7 @@ pub(crate) enum Take {
     Film,
     /// A bot that is drawn over and over while it moves. Each round has its own
     /// stitches, which fit those around it.
+    #[cfg_attr(not(feature = "paint"), allow(dead_code, reason = "only pixels need it"))]
     Live,
 }
 
@@ -391,6 +392,7 @@ pub(crate) const BOLD: f64 = 1.5;
 pub(crate) const GAP_SHADE: f64 = 0.8;
 /// What is left between the strands of that stitch and those around it: three
 /// outlines with straight sides.
+#[cfg_attr(not(feature = "paint"), allow(dead_code, reason = "only pixels need it"))]
 pub(crate) const GAPS: [&[Point]; 3] = [
     &[
         [50.0, 0.0],

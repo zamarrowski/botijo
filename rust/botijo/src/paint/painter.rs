@@ -1,18 +1,16 @@
 use std::mem;
 
-use tiny_skia::{
-    Color as Paint4, FillRule, GradientStop, Paint, Path, PathBuilder, Pixmap, Point as Place,
-    RadialGradient, SpreadMode, Stroke, Transform,
+use super::{
+    area::Area,
+    canvas::Canvas,
+    picture::Picture,
+    scene::{self, Studio},
+    view::View,
 };
+use crate::{core::color::Rgb, drawing::Drawing};
 
-use super::picture::Picture;
-use crate::{
-    core::{color::Rgb, geometry::Point},
-    drawing::{Drawing, Shapes, quads},
-};
-
-/// Turns drawings into pixels. Keep one around: it remembers what takes long to
-/// make, and paints on the same memory every time.
+/// Turns drawings into pixels. Keep one for each bot: it remembers what takes
+/// long to make, and paints on the same memory every time.
 ///
 /// ```
 /// use botijo::{Drawing, Options, Painter};
@@ -28,66 +26,45 @@ pub struct Painter {
     margin: f64,
     text: Rgb,
     picture: Picture,
+    canvas: Canvas,
+    studio: Studio,
 }
 
-/// The largest picture, which already takes 256 MB.
+/// The largest picture, which already takes 256 MB, and its largest margin.
 const LARGEST: u32 = 8192;
+const WIDEST: u32 = LARGEST / 4;
+/// Pixels that are painted at once. A larger picture goes in bands, so what it
+/// takes to paint it does not grow with it.
+const BAND: usize = 1 << 20;
 
-fn path_of(outline: &[Point]) -> Option<Path> {
-    let (start, curves) = quads(outline)?;
-    let mut path = PathBuilder::new();
+/// The bands of a picture, from the top.
+fn bands_of(side: usize, pixels: usize) -> impl Iterator<Item = Area> {
+    let most = (pixels / side).max(1);
 
-    path.move_to(start[0] as f32, start[1] as f32);
-
-    for [control, end] in curves {
-        path.quad_to(control[0] as f32, control[1] as f32, end[0] as f32, end[1] as f32);
-    }
-
-    path.close();
-    path.finish()
-}
-
-fn solid(Rgb(red, green, blue): Rgb) -> Paint<'static> {
-    let mut paint = Paint::default();
-
-    paint.set_color_rgba8(red, green, blue, 255);
-    paint
-}
-
-fn skin_of(shapes: &Shapes) -> Paint<'static> {
-    let stop = |offset: f32, Rgb(red, green, blue): Rgb| {
-        GradientStop::new(offset, Paint4::from_rgba8(red, green, blue, 255))
-    };
-    let colors = shapes.colors;
-    let stops = vec![stop(0.0, colors.lit), stop(0.5, colors.base), stop(1.0, colors.deep)];
-    let middle = Place::from_xy(34.0, 24.0);
-    let mut paint = solid(colors.base);
-
-    if let Some(shader) = RadialGradient::new(
-        middle,
-        0.0,
-        middle,
-        72.0,
-        stops,
-        SpreadMode::Pad,
-        Transform::identity(),
-    ) {
-        paint.shader = shader;
-    }
-
-    paint.anti_alias = true;
-    paint
+    (0..side).step_by(most).map(move |top| Area {
+        left: 0,
+        top,
+        width: side,
+        height: most.min(side - top),
+    })
 }
 
 impl Painter {
     /// A painter that leaves no margin.
     pub fn new() -> Self {
-        Self { margin: 0.0, text: Rgb::BLACK, picture: Picture::default() }
+        Self {
+            margin: 0.0,
+            text: Rgb::BLACK,
+            picture: Picture::default(),
+            canvas: Canvas::default(),
+            studio: Studio::default(),
+        }
     }
 
     /// Leaves room around the canvas, as a share of its side, for jumps and
-    /// for whatever sticks out of it. `0.25` is enough for all that a bot does
-    /// on its own. Pictures get that much larger on each side.
+    /// for whatever sticks out of it. `0.3` is enough for all that a bot does on
+    /// its own, and with `0.25` only the tip of an ear gets cut, when it flips.
+    /// Pictures get that much larger on each side, up to 2048 pixels.
     pub fn margin(mut self, share: f64) -> Self {
         self.margin = if share.is_finite() { share.max(0.0) } else { 0.0 };
         self
@@ -115,37 +92,31 @@ impl Painter {
     /// Paints a drawing whose canvas is that many pixels wide and high. The
     /// picture is its own, so copy it if you need it for longer.
     pub fn paint(&mut self, drawing: &Drawing, size: u32) -> &Picture {
-        let size = size.clamp(1, LARGEST);
-        let margin = ((f64::from(size) * self.margin).round() as u32).min(LARGEST);
-        let side = size + margin * 2;
-
-        self.picture = Picture { side, margin, pixels: self.pixels(drawing, size, margin, side) };
-        &self.picture
+        self.paint_in_bands(drawing, size, BAND)
     }
 
-    fn pixels(&self, drawing: &Drawing, size: u32, margin: u32, side: u32) -> Vec<u8> {
-        let Some(mut canvas) = Pixmap::new(side, side) else { return Vec::new() };
-        let scale = size as f32 / 100.0;
-        let place =
-            Transform::from_scale(scale, scale).post_translate(margin as f32, margin as f32);
-        let shapes = drawing.shapes();
+    /// Paints a drawing with no more than some pixels at once, or a row of them.
+    pub(super) fn paint_in_bands(
+        &mut self,
+        drawing: &Drawing,
+        size: u32,
+        pixels: usize,
+    ) -> &Picture {
+        let size = size.clamp(1, LARGEST);
+        let margin = ((f64::from(size) * self.margin).round() as u32).min(WIDEST);
+        let side = size + margin * 2;
+        let view = View { scale: f64::from(size) / 100.0, corner: [f64::from(margin); 2] };
 
-        if let Some(body) = path_of(&shapes.body) {
-            if shapes.line_width > 0.0 {
-                let stroke = Stroke { width: shapes.line_width as f32, ..Stroke::default() };
+        self.canvas.start(side as usize, mem::take(&mut self.picture.pixels));
 
-                canvas.stroke_path(&body, &skin_of(&shapes), &stroke, place, None);
-            } else {
-                canvas.fill_path(&body, &skin_of(&shapes), FillRule::Winding, place, None);
-            }
+        for band in bands_of(side as usize, pixels) {
+            self.canvas.open(band);
+            scene::paint(&mut self.canvas, &mut self.studio, drawing, self.text, &view);
         }
 
-        for eye in shapes.eyes.iter().filter_map(|eye| path_of(eye)) {
-            canvas.fill_path(&eye, &solid(shapes.colors.ink), FillRule::Winding, place, None);
-        }
+        self.picture = Picture { side, margin, pixels: mem::take(&mut self.canvas.pixels) };
 
-        let _ = self.text;
-        canvas.take()
+        &self.picture
     }
 }
 

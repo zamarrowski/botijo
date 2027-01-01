@@ -94,6 +94,11 @@ jobs:
           npm run art
           git diff --exit-code -- art site/public
 
+      - name: Check the Rust version is tested with what the library draws
+        run: |
+          npm run rust:fixtures
+          git diff --exit-code -- rust/botijo/tests/fixtures
+
   rust:
     runs-on: ubuntu-latest
     defaults:
@@ -104,9 +109,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
 
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
 
@@ -126,12 +128,6 @@ jobs:
         run: |
           rustup toolchain install 1.88 --profile minimal
           cargo +1.88 check --all-features
-
-      - name: Check that it draws what the web version does
-        working-directory: .
-        run: |
-          npm run rust:fixtures
-          git diff --exit-code -- rust/botijo/tests/fixtures
 
   rust-windows:
     runs-on: ubuntu-latest

@@ -61,7 +61,7 @@ to see.
 ```rust
 use botijo::{Options, Portrait, State};
 
-let mut portrait = Portrait::new(Options::new("ada").state(State::Working)).margin(0.25);
+let mut portrait = Portrait::new(Options::new("ada").state(State::Working)).margin(0.3);
 
 // On each frame:
 let goes_on = portrait.advance(1.0 / 60.0);

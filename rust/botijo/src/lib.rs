@@ -6,8 +6,6 @@
 //! into a [`Drawing`] or into a living [`Bot`], and a drawing into SVG, into
 //! pixels or into plain [`Shapes`].
 
-#![allow(dead_code, reason = "the painter that uses it is on its way")]
-
 mod core;
 mod drawing;
 mod engine;
