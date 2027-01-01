@@ -4,8 +4,9 @@ use std::time::Duration;
 
 use botijo_egui::{Animate, Botijo, Gesture, ResponseExt as _, Shape, State};
 use egui::{
-    Color32, Context, Event, FullOutput, Modifiers, PointerButton, Pos2, RawInput, Rect, Response,
-    Sense, TextureId, Ui, Vec2, ViewportId, ViewportInfo, epaint::Shape as Painted, pos2, vec2,
+    Color32, Context, Event, FullOutput, Id, Modifiers, PointerButton, Pos2, RawInput, Rect,
+    Response, Sense, TextureId, Ui, Vec2, ViewportId, ViewportInfo, epaint::Shape as Painted, pos2,
+    vec2,
 };
 
 const FRAME: f64 = 1.0 / 60.0;
@@ -159,6 +160,26 @@ fn should_take_only_its_canvas_in_the_layout() {
     assert_eq!(rects[1].top(), rects[0].bottom());
     // Almost a third of its size on each side, for jumps.
     assert!(frame.painted[0].contains_rect(rects[0].expand(28.0)));
+}
+
+#[test]
+fn should_keep_its_size_in_a_layout_that_stretches_things() {
+    let layouts: [fn(&mut Ui, Botijo); 4] = [
+        |ui, bot| _ = ui.vertical_centered_justified(|ui| ui.add(bot)),
+        |ui, bot| _ = ui.centered_and_justified(|ui| ui.add(bot)),
+        |ui, bot| _ = ui.put(Rect::from_min_max(pos2(100.0, 50.0), pos2(400.0, 250.0)), bot),
+        |ui, bot| _ = ui.add_sized([300.0, 200.0], bot),
+    ];
+
+    for (layout, add) in layouts.into_iter().enumerate() {
+        let painted = |bot: Botijo| App::default().frame(Vec::new(), |ui| add(ui, bot.clone()));
+        let plain = painted(calm("ada").size(32.0)).painted[0];
+        let salted = painted(calm("ada").size(32.0).id_salt("ada")).painted[0];
+
+        // Almost a third of its size on each side, for jumps.
+        assert!((plain.width() - 52.0).abs() < 1.5, "{plain} in layout {layout}");
+        assert_eq!(salted, plain, "in layout {layout}");
+    }
 }
 
 #[test]
@@ -420,6 +441,115 @@ fn should_let_time_pass_once_in_a_frame_with_two_passes() {
     };
 
     assert_eq!(run(1), run(2));
+}
+
+/// Shows a bot in the middle of a jump, with one frame that is drawn in some
+/// other way. Returns what the bot looks like a bit later.
+fn jumping(odd: impl Fn(&mut Ui, Botijo)) -> Vec<Color32> {
+    let mut app = App::default();
+    let bot = calm("ada").id_salt("ada").enter(Gesture::Hop);
+
+    app.show(5, &bot);
+    app.frame(Vec::new(), |ui| odd(ui, bot.clone()));
+    app.show(3, &bot).picture().to_vec()
+}
+
+/// Makes egui draw the frame again. Returns whether this is the first time,
+/// the only one that hears what happened.
+fn start_over(ui: &Ui) -> bool {
+    let is_first = ui.ctx().current_pass_index() == 0;
+
+    if is_first {
+        ui.ctx().request_discard("a test");
+    }
+
+    is_first
+}
+
+#[test]
+fn should_go_on_with_its_life_when_a_frame_starts_over() {
+    let smooth = jumping(|ui, bot| _ = ui.add(bot));
+    let after_a_new_grid = jumping(|ui, bot| {
+        egui::Grid::new("tab").show(ui, |ui| ui.label("Just opened"));
+        ui.add(bot);
+    });
+    let after_an_early_return = jumping(|ui, bot| {
+        if !start_over(ui) {
+            ui.add(bot);
+        }
+    });
+
+    assert!(after_a_new_grid == smooth, "a new grid should not change it");
+    assert!(after_an_early_return == smooth, "a pass without it should not change it");
+}
+
+#[test]
+fn should_feel_a_press_when_a_frame_starts_over() {
+    let at = pos2(40.0, 40.0);
+    let bot = calm("ada").interactive(true).size(96.0);
+    let run = |starts_over: bool| {
+        let mut app = App::default();
+
+        app.show(1, &bot);
+        app.frame(vec![Event::PointerMoved(at)], |ui| _ = ui.add(bot.clone()));
+        app.show(30, &bot);
+        app.frame(vec![press(at, true)], |ui| {
+            _ = starts_over && start_over(ui);
+            ui.add(bot.clone());
+        });
+        app.show(3, &bot).picture().to_vec()
+    };
+
+    assert!(run(true) == run(false), "it should give way as much");
+}
+
+#[test]
+fn should_play_a_gesture_when_a_frame_starts_over() {
+    let mut app = App::default();
+
+    app.show(5, &calm("ada"));
+    app.frame(Vec::new(), |ui| {
+        let is_first = start_over(ui);
+        let ada = ui.add(calm("ada"));
+
+        if is_first {
+            ada.play(Gesture::Hop);
+        }
+    });
+
+    assert_ne!(app.show(10, &calm("ada")).sent.len(), 0);
+}
+
+#[test]
+fn should_let_go_of_a_bot_out_of_sight_even_when_a_frame_starts_over() {
+    let mut app = App::default();
+
+    app.show(3, &calm("ada"));
+    app.frame(Vec::new(), |ui| {
+        start_over(ui);
+        ui.set_clip_rect(Rect::NOTHING);
+        ui.add(calm("ada"));
+    });
+
+    assert_eq!(app.textures(), 0);
+}
+
+#[test]
+fn should_go_on_with_its_life_while_its_popup_is_measured_again() {
+    let mut app = App::default();
+    let still = App::default().show(1, &calm("ada")).picture().to_vec();
+    let mut show = |is_measured: bool| {
+        app.frame(Vec::new(), |ui| {
+            let popup = egui::Area::new(Id::unique("popup")).sizing_pass(is_measured);
+
+            popup.show(ui.ctx(), |ui| ui.add(calm("ada").enter(Gesture::Hop)));
+        })
+    };
+
+    (0..5).for_each(|_| _ = show(false));
+    assert_ne!(show(false).picture(), still);
+    assert_eq!(show(true).painted.len(), 0);
+    assert!(show(false).picture() != still, "it should be in the middle of its jump");
 }
 
 #[test]

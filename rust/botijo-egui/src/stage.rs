@@ -65,6 +65,12 @@ impl Stage {
         self.part(ctx, id).actor = None;
     }
 
+    /// The bot of a widget that only waits for the next pass to be seen, if it
+    /// had one.
+    pub(crate) fn keep(&mut self, ctx: &Context, id: Id) -> Option<&mut Actor> {
+        self.part(ctx, id).actor.as_mut()
+    }
+
     /// The bot of a widget, if it can be seen.
     pub(crate) fn actor(&mut self, id: Id) -> Option<&mut Actor> {
         self.parts.get_mut(&id)?.actor.as_mut()
@@ -90,6 +96,19 @@ impl Plugin for Stage {
                 input.viewports.contains_key(&part.window)
             }
         });
+    }
+
+    /// A pass that egui throws away does not count, so nobody is missed for not
+    /// being there.
+    fn on_end_pass(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx();
+
+        if ctx.will_discard() {
+            let (window, pass) = (ctx.viewport_id(), ctx.cumulative_pass_nr());
+            let parts = self.parts.values_mut();
+
+            parts.filter(|part| part.window == window).for_each(|part| part.pass = pass);
+        }
     }
 }
 

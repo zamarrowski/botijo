@@ -211,6 +211,7 @@ impl Botijo {
     fn allocate(&self, ui: &mut Ui) -> (Rect, Response) {
         let side = self.options.size as f32;
         let side = if side.is_finite() { side.max(0.0) } else { 0.0 };
+        let size = Vec2::splat(side);
         let sense = self.sense.unwrap_or_else(|| {
             if self.options.interactive { Sense::click() } else { Sense::hover() }
         });
@@ -218,13 +219,22 @@ impl Botijo {
         match self.id_salt {
             Some(salt) => {
                 let id = ui.make_persistent_id(salt);
-                let (_, rect) = ui.allocate_space(Vec2::splat(side));
+                let (_, rect) = ui.allocate_space(size);
+                // A layout that justifies gives more room than it is asked for.
+                let square = ui.layout().align_size_within_rect(size, rect);
 
-                (rect, ui.interact(rect, id, sense))
+                (square, ui.interact(rect, id, sense))
             }
-            None => ui.allocate_exact_size(Vec2::splat(side), sense),
+            None => ui.allocate_exact_size(size, sense),
         }
     }
+}
+
+/// Whether egui only wants to know how large things are, as it does when it
+/// finds a new grid or a window changes size. Nobody is going to see this pass,
+/// but that does not mean that the bot has gone.
+fn is_rehearsal(ui: &Ui) -> bool {
+    ui.ctx().will_discard() || (ui.is_sizing_pass() && !ui.is_visible())
 }
 
 impl Widget for Botijo {
@@ -248,7 +258,12 @@ impl Widget for Botijo {
         let mut stage = stage.lock();
 
         if !is_in_sight {
-            stage.hide(ui.ctx(), response.id);
+            if !is_rehearsal(ui) {
+                stage.hide(ui.ctx(), response.id);
+            } else if let Some(actor) = stage.keep(ui.ctx(), response.id) {
+                // The next pass brings the time again, but not the clicks.
+                actor.feel(ui, square, &response);
+            }
 
             return response;
         }
