@@ -6,8 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use botijo::terminal::Profile;
-use botijo_ratatui::Botijo;
+use botijo_ratatui::{Botijo, Profile};
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::{

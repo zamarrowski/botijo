@@ -15,8 +15,7 @@ use crate::state::BotijoState;
 /// yours can show, and glass lets its background through.
 ///
 /// ```
-/// use botijo::terminal::Blocks;
-/// use botijo_ratatui::{Botijo, BotijoState};
+/// use botijo_ratatui::{Blocks, Botijo, BotijoState};
 /// use ratatui::{buffer::Buffer, layout::Rect, widgets::StatefulWidget};
 ///
 /// let widget = Botijo::new().blocks(Blocks::Quadrant);

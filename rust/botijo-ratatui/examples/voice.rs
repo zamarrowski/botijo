@@ -20,11 +20,10 @@ use std::{
     time::Duration,
 };
 
-use botijo::{
-    Color, Meter, Options, Rgb, State,
-    terminal::{CellColor, Profile},
+use botijo_ratatui::{
+    Botijo, BotijoState, Color, Options, Profile, Rgb, State, ask_terminal,
+    botijo::{Meter, terminal::CellColor},
 };
-use botijo_ratatui::{Botijo, BotijoState, ask_terminal};
 use live::{App, is_interrupt, live, widget};
 use ratatui::{
     Frame,

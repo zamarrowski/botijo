@@ -6,8 +6,7 @@
 //! ```no_run
 //! use std::time::{Duration, Instant};
 //!
-//! use botijo::{Options, State};
-//! use botijo_ratatui::{Botijo, BotijoState, ask_terminal};
+//! use botijo_ratatui::{Botijo, BotijoState, Options, State, ask_terminal};
 //! use ratatui::crossterm::event;
 //!
 //! // What this terminal can show. Ask before anything else reads the keyboard.
@@ -44,15 +43,14 @@
 //! anything new to draw, and when [`is_awake`](BotijoState::is_awake) is false
 //! for all of your bots, wait for the next event without a time limit. By
 //! default a bot always breathes, so it never sleeps. With
-//! [`Animate::Hover`](botijo::Animate::Hover) it only moves when something
-//! happens to it.
+//! [`Animate::Hover`] it only moves when something happens to it.
 //!
 //! # Space
 //!
 //! A bot goes in the middle of its area, as large as it can be and never
 //! stretched. Cells are about twice as high as wide, so 16 × 8 is a square. From
 //! 8 × 4 on, a bot has two eyes that say how it is doing, and so it does in 6 × 3
-//! with [quadrants](botijo::terminal::Blocks::Quadrant) or finer.
+//! with [quadrants](Blocks::Quadrant) or finer.
 //!
 //! It never draws outside of its area. When it jumps, it uses the room that
 //! there is above it, and without any it squeezes against the top. So give it a
@@ -76,6 +74,10 @@ mod pixels;
 mod state;
 mod widget;
 
-pub use ask::ask_terminal;
-pub use state::BotijoState;
-pub use widget::Botijo;
+pub use botijo::{
+    self, Animate, Badge, BadgeCorner, Color, Eyes, Finish, Gesture, GestureSpec, Options, Rgb,
+    Shape, Silhouette, State, StateSpec,
+    terminal::{Blocks, Colors, Profile},
+};
+
+pub use crate::{ask::ask_terminal, state::BotijoState, widget::Botijo};

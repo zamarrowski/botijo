@@ -20,7 +20,7 @@ Anything else that can show a picture only needs `botijo`. There are examples wi
 They are on [crates.io](https://crates.io/search?q=botijo):
 
 ```sh
-cargo add botijo botijo-ratatui
+cargo add botijo-ratatui
 cargo install botijo-cli
 ```
 

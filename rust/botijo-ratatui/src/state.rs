@@ -16,8 +16,7 @@ use crate::pixels::Pictures;
 /// ```
 /// use std::time::Duration;
 ///
-/// use botijo::{Gesture, Options, State};
-/// use botijo_ratatui::BotijoState;
+/// use botijo_ratatui::{BotijoState, Gesture, Options, State};
 ///
 /// let mut ada = BotijoState::new(Options::new("ada").state(State::Thinking));
 ///

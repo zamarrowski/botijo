@@ -8,8 +8,7 @@ mod live;
 
 use std::{io, iter, mem, time::Duration};
 
-use botijo::{Gesture, Options, State, terminal::Profile};
-use botijo_ratatui::{Botijo, BotijoState, ask_terminal};
+use botijo_ratatui::{Botijo, BotijoState, Gesture, Options, Profile, State, ask_terminal};
 use live::{App, is_interrupt, live, widget};
 use ratatui::{
     Frame,

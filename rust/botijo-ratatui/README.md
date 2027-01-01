@@ -8,7 +8,7 @@ state is a bot that is alive.
 ## Add it
 
 ```sh
-cargo add botijo botijo-ratatui
+cargo add botijo-ratatui
 ```
 
 It works with ratatui 0.30.
@@ -18,8 +18,7 @@ It works with ratatui 0.30.
 ```rust
 use std::time::{Duration, Instant};
 
-use botijo::{Options, State};
-use botijo_ratatui::{Botijo, BotijoState, ask_terminal};
+use botijo_ratatui::{Botijo, BotijoState, Options, State, ask_terminal};
 use ratatui::crossterm::event;
 
 fn main() -> std::io::Result<()> {
@@ -85,6 +84,8 @@ text, also over SSH and inside of tmux. Then bots have up to four times the deta
 lets your background through. You can also choose by hand:
 
 ```rust
+use botijo_ratatui::{Blocks, Botijo, Colors, Rgb};
+
 Botijo::new().blocks(Blocks::Quadrant).colors(Colors::Ansi256).background(Rgb(26, 27, 38))
 ```
 

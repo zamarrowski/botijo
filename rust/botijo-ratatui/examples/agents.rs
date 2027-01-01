@@ -12,11 +12,7 @@ use std::{
     time::Duration,
 };
 
-use botijo::{
-    Gesture, Options, State,
-    terminal::{Colors, Profile},
-};
-use botijo_ratatui::{Botijo, BotijoState, ask_terminal};
+use botijo_ratatui::{Botijo, BotijoState, Colors, Gesture, Options, Profile, State, ask_terminal};
 use live::{App, is_interrupt, live, widget};
 use ratatui::{
     Frame,
