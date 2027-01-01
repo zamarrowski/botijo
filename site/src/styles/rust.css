@@ -1,0 +1,409 @@
+/* A piece of a machine: its edges have teeth, and a cog goes along them. */
+.rust {
+  --tint: light-dark(#ffa674, #6a2f13);
+  --tooth: clamp(23px, 2.5vw, 48px);
+  --teeth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 18' preserveAspectRatio='none'%3E%3Cpath d='M0 18V14H3.4C6.6 14 7.9 12.9 8.8 9.6L10.2 4.2C11 1.2 12.2 0 15 0H25C27.8 0 29 1.2 29.8 4.2L31.2 9.6C32.1 12.9 33.4 14 36.6 14H40V18Z'/%3E%3C/svg%3E");
+  position: relative;
+  z-index: 1;
+  margin-top: calc(var(--tooth) * 3.2);
+  /* Who comes by a link sees the teeth, and the cog if the windows leave it
+     some room. */
+  scroll-margin-top: clamp(
+    var(--tooth),
+    100svh - min(55.5vw, 890px),
+    var(--tooth) * 3.9
+  );
+  padding-block: clamp(64px, 6.4vw, 116px) clamp(60px, 6vw, 108px);
+  background: var(--tint);
+}
+
+.rust::before,
+.rust::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: calc(100% - 1px);
+  height: calc(var(--tooth) * 0.45);
+  background: var(--tint);
+  mask: var(--teeth) 0 0 / var(--tooth) 100% repeat-x;
+  pointer-events: none;
+}
+
+.rust::after {
+  inset-block: calc(100% - 1px) auto;
+  transform: scaleY(-1);
+}
+
+.rust + .start {
+  padding-top: clamp(110px, 10.5vw, 176px);
+}
+
+.rack {
+  position: absolute;
+  inset: auto 0 100%;
+  max-width: none;
+  height: calc(var(--tooth) * 4);
+}
+
+/* Its teeth are as far apart as those of the edge, and it stops with one of
+   them in a gap. */
+.cog {
+  --side: calc(var(--tooth) * var(--cog));
+  position: absolute;
+  bottom: calc(var(--tooth) * -0.07);
+  left: calc(80% - var(--side) / 2);
+  left: calc(round(80%, var(--tooth)) - var(--side) / 2);
+  width: var(--side);
+  height: var(--side);
+}
+
+.rust h2 span {
+  white-space: nowrap;
+}
+
+.rust h2 .framework {
+  display: inline;
+  width: 0.86em;
+  height: 0.86em;
+  margin: 0 0.08em 0 0.04em;
+  vertical-align: -0.1em;
+  color: inherit;
+}
+
+.rust .heading p {
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.windows {
+  --size: clamp(150px, 14.6vw, 236px);
+  /* The terminals have all in a grid, where the bot takes 24 × 12 cells. */
+  --cell: calc(var(--size) / 24);
+  --row: calc(var(--cell) * 2);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.2vw, 40px);
+  margin-top: clamp(36px, 4.4vw, 76px);
+}
+
+.pane.tui {
+  margin-top: clamp(18px, 3.4vw, 60px);
+}
+
+.pane > button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(300px, 27vw, 430px);
+  border-radius: clamp(16px, 1.5vw, 24px);
+  overflow: hidden;
+  box-shadow:
+    var(--ring, 0 0),
+    0 26px 50px -22px #50200a80;
+  color: #ecebe4;
+  text-align: left;
+}
+
+.pane > button:enabled:is(:hover, [aria-pressed='true']) {
+  --ring: 0 0 0 4px light-dark(#fff, #ffd2b8);
+}
+
+.pane > button:disabled {
+  cursor: default;
+}
+
+.shell > button code,
+.board {
+  position: absolute;
+  font: 400 calc(var(--cell) / 0.6) / var(--row) var(--mono);
+}
+
+.shell {
+  --bar: 44px;
+}
+
+.bar {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  display: grid;
+  place-items: center;
+  height: var(--bar);
+  background: #26262c;
+  color: #a5a5ad;
+  font-size: 15px;
+}
+
+.shell > button code {
+  inset: calc(var(--bar) + var(--row)) var(--row) auto;
+  overflow-wrap: anywhere;
+}
+
+.shell > button b {
+  color: #ff9a63;
+  font-weight: 400;
+}
+
+.board {
+  --frame: #6a62a0;
+  --title: #b9b0f5;
+  inset: calc(var(--cell) * 1.6);
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / calc(var(--cell) * 14) minmax(0, 1fr);
+  gap: calc(var(--cell) * 0.8) var(--cell);
+  color: #e6e1ff;
+}
+
+.board b {
+  font-weight: 400;
+}
+
+.board small {
+  color: #8f87c2;
+  font-size: 1em;
+}
+
+.box {
+  position: relative;
+  display: grid;
+  align-content: start;
+  padding: calc(var(--cell) * 1.8) var(--cell);
+  border: 1.5px solid var(--frame);
+  border-radius: 7px;
+}
+
+.box > * {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.box small:not(:last-child) {
+  margin-bottom: var(--cell);
+}
+
+.box > b {
+  position: absolute;
+  top: calc(var(--cell) * -1.1);
+  left: var(--cell);
+  max-width: calc(100% - var(--cell) * 2);
+  padding-inline: calc(var(--cell) * 0.6);
+  background: #1c1a2e;
+  color: var(--title);
+}
+
+.box > b:empty {
+  display: none;
+}
+
+[data-home='true'] .box:last-of-type {
+  --frame: #ff9a63;
+  --title: #ff9a63;
+}
+
+[data-home='true'] .box b + i + small {
+  color: #7ee2a0;
+}
+
+.keys {
+  grid-column: 1 / -1;
+  color: #8f87c2;
+}
+
+.keys b {
+  color: #e6e1ff;
+}
+
+.app > button {
+  background: linear-gradient(
+    150deg,
+    light-dark(#e3dbff, #33265f),
+    light-dark(#ffdcea, #5a2342)
+  );
+  color: var(--ink);
+}
+
+.sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  width: 27%;
+  padding: 24px 16px;
+  background: light-dark(#ffffff8f, #ffffff14);
+}
+
+.sidebar i {
+  height: 11px;
+  border-radius: 9px;
+  background: light-dark(#17171924, #ffffff2b);
+}
+
+.sidebar i:nth-child(2) {
+  background: light-dark(#17171966, #ffffff80);
+}
+
+.sidebar i:nth-child(odd) {
+  width: 72%;
+}
+
+.says {
+  position: absolute;
+  top: 9%;
+  right: 7%;
+  padding: 10px 18px;
+  border-radius: 20px 20px 4px;
+  background: light-dark(#fff, #1d1d22);
+  font-size: clamp(16px, 1.3vw, 20px);
+  font-weight: 600;
+}
+
+/* Where the middle of the bot is when it stays there. */
+.spot {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  translate: -50% -50%;
+}
+
+.shell .spot {
+  --x: 50%;
+  --y: calc(56% + var(--bar) * 0.44);
+}
+
+.tui .spot {
+  --x: 65.5%;
+  --y: 49%;
+}
+
+.app .spot {
+  --x: 63.5%;
+  --y: 60%;
+}
+
+.spot canvas {
+  position: absolute;
+  top: calc(var(--above) * -100%);
+  left: calc(var(--beside) * -100%);
+  width: calc(100% + var(--beside) * 200%);
+  height: calc(100% + var(--above) * 200%);
+}
+
+.pane:not(.app) canvas,
+.crust {
+  image-rendering: pixelated;
+}
+
+.pane figcaption {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.pane strong {
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.pane .word-list > .icon {
+  width: 0.5em;
+}
+
+.pane .install {
+  min-height: 46px;
+  padding-inline: 18px;
+  font-size: clamp(12px, 1vw, 15px);
+  white-space: nowrap;
+}
+
+.pane .install code {
+  display: inline;
+}
+
+.pane .short-command {
+  display: none;
+}
+
+/* The one of `Get started`. */
+.crust {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 15%;
+  object-fit: contain;
+}
+
+.spin:has(.crust) {
+  border-radius: 15%;
+}
+
+@media (max-width: 860px) {
+  .windows {
+    --size: 168px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .pane {
+    width: 94%;
+  }
+
+  .pane.tui {
+    justify-self: end;
+    margin-top: 0;
+  }
+
+  .pane > button {
+    height: 258px;
+  }
+
+  .pane figcaption {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .pane strong {
+    font-size: 17px;
+  }
+
+  .pane .install {
+    min-height: 40px;
+    gap: 7px;
+    padding-inline: 11px;
+    font-size: 11.5px;
+  }
+
+  .pane .install code span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pane > button {
+    transition: box-shadow 0.3s;
+  }
+
+  .says {
+    transform-origin: 30% 120%;
+    transition:
+      opacity 0.15s,
+      scale 0.35s cubic-bezier(0.2, 1.65, 0.4, 1);
+  }
+
+  [data-home='true'] .says {
+    transition-delay: 0.65s;
+  }
+
+  [data-home='false'] .says {
+    opacity: 0;
+    scale: 0.6;
+  }
+}

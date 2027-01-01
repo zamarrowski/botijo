@@ -327,6 +327,10 @@
   --brand: light-dark(#6935c9, #9361eb);
 }
 
+.logo-rust {
+  --brand: light-dark(#c4440f, #ff8a50);
+}
+
 .logo-javascript {
   --brand: #f7df1e;
 }
@@ -354,7 +358,7 @@
   container-type: inline-size;
 }
 
-@container (width < 810px) {
+@container (width < 880px) {
   :is(.start, .snippets) .pills {
     gap: 5px;
   }
@@ -367,19 +371,14 @@
 }
 
 @container (width < 600px) {
-  :is(.start, .snippets) .pills {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-  }
-
   :is(.start, .snippets) .pill {
-    grid-column: span 3;
     font-size: clamp(15px, 3.5cqi, 16px);
     gap: 5px;
   }
 
-  :is(.start, .snippets) .pill:nth-child(n + 5) {
-    grid-column: span 4;
+  /* Four in each line. */
+  :is(.start, .snippets) .pill:nth-child(-n + 4) {
+    flex-basis: 22%;
   }
 }
 

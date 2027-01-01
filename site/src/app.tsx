@@ -11,6 +11,7 @@ import { Look } from './sections/look.tsx'
 import { Maker } from './sections/maker.tsx'
 import { Names } from './sections/names.tsx'
 import { Nav } from './sections/nav.tsx'
+import { Rust } from './sections/rust.tsx'
 import { Sculptor } from './sections/sculptor.tsx'
 import { Staff } from './sections/staff.tsx'
 import { Start } from './sections/start.tsx'
@@ -56,6 +57,7 @@ export const App = (): ReactElement => {
           <Sculptor />
           <Voice name={name} />
           <Link name={name} />
+          <Rust name={name} />
           <Start framework={framework} />
           <Staff />
         </OneByOne>

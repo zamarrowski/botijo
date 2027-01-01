@@ -17,10 +17,11 @@ export const Copy = ({
   children,
 }: CopyProps): ReactElement => {
   const [status, setStatus] = useState('')
+  const [tool] = text.split(' ')
   const label = link
     ? 'Copy link'
     : command
-      ? `Copy npm command, ${text}`
+      ? `Copy ${tool} command, ${text}`
       : 'Copy code'
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export const Copy = ({
             <span aria-hidden="true">$ </span>
             {text}
           </code>
-          <span className="short-command">Copy npm command</span>
+          <span className="short-command">Copy {tool} command</span>
         </>
       )}
       <Icon name={status === 'Copied!' ? 'check' : 'copy'} size={19} />
@@ -62,10 +63,19 @@ export const Copy = ({
   )
 }
 
+interface InstallProps extends Pick<CopyProps, 'children'> {
+  readonly framework?: string
+}
+
 export const Install = ({
   children,
-}: Pick<CopyProps, 'children'>): ReactElement => (
-  <Copy text="npm i botijo" command>
-    {children}
-  </Copy>
-)
+  framework,
+}: InstallProps): ReactElement => {
+  const tool = framework === 'Rust' ? 'cargo add' : 'npm i'
+
+  return (
+    <Copy text={`${tool} botijo`} command>
+      {children}
+    </Copy>
+  )
+}

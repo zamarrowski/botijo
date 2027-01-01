@@ -1,8 +1,8 @@
 # botijo
 
 Say it **boh·TEE·hoh**. [botijo](https://zamarrowski.github.io/botijo/)
-is a JavaScript library that turns a name into an animated SVG character
-with one shape and two eyes. Try [your name](https://zamarrowski.github.io/botijo/#names)
+is a library for JavaScript and Rust that turns a name into an animated SVG
+character with one shape and two eyes. Try [your name](https://zamarrowski.github.io/botijo/#names)
 or [see botijos in action](https://zamarrowski.github.io/botijo/#uses) in a
 chat, a team meeting or a file transfer.
 
@@ -52,6 +52,33 @@ ada.update({ state: 'reading' })
 ```
 
 Call `ada.destroy()` when you remove the view.
+
+## Use Rust
+
+The same name gives the same character in a terminal or in a native app. Add the
+crate for the library that draws your interface: `botijo-ratatui`,
+`botijo-gpui`, `botijo-egui` or `botijo-iced`.
+
+```sh
+cargo add botijo-ratatui
+```
+
+For anything else, add `botijo` and show the pixels that it paints.
+
+```rust
+use botijo::{Options, Portrait, State};
+
+let mut ada = Portrait::new(Options::new("ada").state(State::Reading));
+
+// On each frame:
+ada.advance(1.0 / 60.0);
+ada.paint(192); // Its picture, 192 pixels wide and high, if it has changed
+```
+
+To meet Ada in your shell, run `cargo install botijo-cli` and then `botijo ada`.
+Each crate has its own guide in the
+[Rust folder](https://github.com/zamarrowski/botijo/tree/main/rust) of the
+repository.
 
 ## Make it yours
 

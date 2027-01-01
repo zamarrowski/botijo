@@ -26,7 +26,7 @@ export const Snippets = ({
     <div className="snippets">
       <Tabs label="Framework" tabs={tabs} selection={framework} />
       <div className="setup">
-        <Install />
+        <Install framework={tabs[framework[0]]!.name} />
         <Save options={options} json />
         <a href="#start">
           Get started <Icon name="arrow" size={18} />

@@ -4,8 +4,10 @@ import {
   preactSnippet,
   reactElement,
   reactSnippet,
+  rustSnippet,
   serverSnippet,
   shapeSnippet,
+  shellWord,
   solidSnippet,
   svelteSnippet,
   vueSnippet,
@@ -95,6 +97,58 @@ test('Should import the bot from the framework it is for', () => {
   expect(svelteSnippet(options)).toBe(
     `<script>\n  import { Botijo } from 'botijo/svelte'\n</script>\n\n${element}`,
   )
+})
+
+test('Should write Rust with the names that it has there', () => {
+  expect(rustSnippet({ name: 'ada' })).toBe(`use botijo::{Options, Portrait};
+
+let options = Options::new("ada");
+let mut portrait = Portrait::new(options);`)
+
+  expect(
+    rustSnippet({
+      name: 'ada',
+      state: 'love',
+      color: ['honey', '#ff5c86'],
+      finish: 'pearl',
+      badge: 'dot',
+      badgeCorner: 'bottom-left',
+      badgeColor: 'cherry',
+      speed: 2,
+      follow: true,
+      shape: undefined,
+    }),
+  )
+    .toBe(`use botijo::{Badge, BadgeCorner, Color, Finish, Options, Portrait, Rgb, State};
+
+let options = Options::new("ada")
+    .state(State::Love)
+    .colors(Color::Honey, Rgb::hex(0xff5c86))
+    .finish(Finish::Pearl)
+    .badge(Badge::Dot)
+    .badge_corner(BadgeCorner::BottomLeft)
+    .badge_color(Color::Cherry)
+    .speed(2.0)
+    .follow(true);
+let mut portrait = Portrait::new(options);`)
+  expect(rustSnippet({ name: 'ada', speed: 0.5 })).toContain('.speed(0.5)')
+  expect(rustSnippet({ name: 'a "b" \\ c' })).toContain(
+    'Options::new("a \\"b\\" \\\\ c")',
+  )
+  expect(rustSnippet({})).toContain('Options::new("")')
+  expect(rustSnippet({ name: 'ada', badge: 'none' })).toBe(
+    rustSnippet({ name: 'ada' }),
+  )
+})
+
+test.each([
+  ['ada', 'ada'],
+  ['Zoë-2_b.c@d', 'Zoë-2_b.c@d'],
+  ['Ada Lovelace', "'Ada Lovelace'"],
+  ["it's $HOME", "'it'\\''s $HOME'"],
+  ['', "''"],
+])('Should write %s as a shell takes it', (word, written) => {
+  expect(shellWord(word)).toBe(written)
 })
 
 test('Should keep the chosen centre for a traced shape and omit unrelated settings', () => {

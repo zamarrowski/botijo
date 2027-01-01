@@ -77,6 +77,11 @@ After a change in how a botijo looks or moves, run `npm run rust:fixtures`. It w
 what the library draws in `rust/botijo/tests/fixtures/`, so the tests of the Rust
 version tell you what is left to change there. CI checks both.
 
+The website shows bots that run on Rust. After a change in `rust/botijo` or in
+[`rust/page`](rust/page), run `npm run rust:page` and commit the
+`site/src/rust/botijo.wasm` that it builds, so nobody else needs Rust to work on the
+website. The first time, run `rustup target add wasm32-unknown-unknown`.
+
 You need [Rust](https://rustup.rs) 1.88 or newer. Work from the `rust/` directory:
 
 | Command                                     | Check                                          |

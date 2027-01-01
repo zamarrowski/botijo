@@ -93,6 +93,21 @@ export const Avatar = ({ user, status }) => {
   )
 }`
 
+const RUST = `use botijo::{Options, Portrait, State};
+
+let ada = Options::new("ada").state(State::Thinking);
+let mut portrait = Portrait::new(ada.clone());
+
+// On each frame:
+portrait.advance(1.0 / 60.0);
+
+if let Some(picture) = portrait.paint(192) {
+    // It has changed. Show its pixels.
+}
+
+// When something happens:
+portrait.bot_mut().update(ada.state(State::Success));`
+
 const PLAIN = `import { mountBotijo } from 'botijo'
 
 const host = document.querySelector('#avatar')
@@ -158,7 +173,9 @@ const Spin = ({ children }: SpinProps): ReactElement => {
       disabled={!moving}
       aria-label="Spin the botijo"
       onClick={(event) => {
-        event.currentTarget.querySelector<BotijoElement>('svg')?.play('spin')
+        event.currentTarget
+          .querySelector<BotijoElement>('svg, canvas')
+          ?.play('spin')
       }}
     >
       {children}
@@ -171,6 +188,7 @@ const ISLANDS = {
   svelte: () => import('../islands/svelte.ts'),
   solid: () => import('../islands/solid.ts'),
   preact: () => import('../islands/preact.ts'),
+  rust: () => import('../islands/rust.ts'),
 }
 
 const TABS = [
@@ -245,6 +263,20 @@ const TABS = [
     ),
   },
   {
+    name: 'Rust',
+    content: (
+      <div className="recipe">
+        <Code label="Rust example">{RUST}</Code>
+        <figure>
+          <Spin>
+            <Island load={ISLANDS.rust} />
+          </Spin>
+          <figcaption>This one runs on Rust</figcaption>
+        </figure>
+      </div>
+    ),
+  },
+  {
     name: 'JavaScript',
     content: (
       <div className="recipe">
@@ -301,7 +333,7 @@ export const Start = ({
       <div className="command">
         <h2>Get started</h2>
         <div className="install-choices">
-          <Install />
+          <Install framework={TABS[framework[0]]!.name} />
           <AgentPrompt framework={TABS[framework[0]]!.name} />
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import type { ReactElement } from 'react'
 import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -119,6 +119,21 @@ test('Should keep the project’s package manager and give each adapter its own 
     expect(prompt).toContain('stable name')
     expect(prompt).toContain('checks')
   }
+})
+
+test('Should send those who use Rust to crates that exist', () => {
+  const prompt = installPrompt('Rust')
+  const crates = prompt.match(/botijo-\w+/g)!
+
+  expect(crates).toHaveLength(4)
+  for (const crate of crates) {
+    expect(existsSync(`rust/${crate}/README.md`)).toBe(true)
+  }
+  expect(installPrompt().match(/botijo-\w+/g)).toEqual(crates)
+  expect(prompt).toContain('Cargo.toml')
+  expect(prompt).toContain('stable name')
+  expect(prompt).toContain('checks')
+  expect(prompt).not.toMatch(/botijo\/rust|<Botijo/)
 })
 
 test('Should keep the fallback clipboard selection inside the modal on plain HTTP', async () => {

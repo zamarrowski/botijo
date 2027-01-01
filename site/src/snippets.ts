@@ -120,6 +120,55 @@ ${properties(still)}
 })`
 }
 
+const capital = (word: string): string => {
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
+
+const KINDS: Readonly<Record<string, string>> = { badgeColor: 'Color' }
+
+const rustValue = ([key, value]: Entry): string => {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? value.toFixed(1) : String(value)
+  }
+  if (typeof value !== 'string') return String(value)
+  if (value.startsWith('#')) return `Rgb::hex(0x${value.slice(1)})`
+
+  const variant = value.split('-').map(capital).join('')
+
+  return `${KINDS[key] ?? capital(key)}::${variant}`
+}
+
+const rustCall = ([key, value]: Entry): string => {
+  const method = key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
+
+  if (!Array.isArray(value)) return `.${method}(${rustValue([key, value])})`
+
+  return `.${method}s(${value.map((one) => rustValue([key, one])).join(', ')})`
+}
+
+export const rustSnippet = ({ name = '', ...rest }: BotijoOptions): string => {
+  // There it has no name for the lack of a badge.
+  const chosen = entriesOf(rest).filter(([, value]) => value !== 'none')
+  const calls = chosen.map(rustCall)
+  const start = `let options = Options::new("${name.replace(/["\\]/g, '\\$&')}")`
+  const short = `${start}${calls.join('')};`
+  const long = [start, ...calls.map((call) => `    ${call}`)].join('\n')
+  const kinds = calls.join('').match(/[A-Z]\w+(?=::)/g) ?? []
+  const used = new Set(['Options', 'Portrait', ...kinds])
+
+  return `use botijo::{${[...used].sort().join(', ')}};
+
+${short.length > LINE ? `${long};` : short}
+let mut portrait = Portrait::new(options);`
+}
+
+/** A word as a shell takes it, in case it has spaces or quotes. */
+export const shellWord = (word: string): string => {
+  if (/^[\p{L}\p{N}@._-]+$/u.test(word)) return word
+
+  return `'${word.replaceAll("'", "'\\''")}'`
+}
+
 const measurements = (shape: ShapeDefinition): string => {
   if (shape.radii) return `  radii: ${quote(shape.radii)},`
 
@@ -155,6 +204,7 @@ export const SNIPPETS = {
   Svelte: svelteSnippet,
   Solid: solidSnippet,
   Preact: preactSnippet,
+  Rust: rustSnippet,
   JavaScript: jsSnippet,
   Server: serverSnippet,
 }

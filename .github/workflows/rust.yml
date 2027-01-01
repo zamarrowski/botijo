@@ -66,6 +66,25 @@ jobs:
           rustup toolchain install 1.88 --profile minimal
           cargo +1.88 check --all-features
 
+  # The module that draws the bots of Rust on the website.
+  page:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust/page
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+
+      - run: cargo +stable fmt --check
+
+      - run: cargo +stable clippy --locked --release -- -D warnings
+
+      - run: cargo +stable build --locked --release
+
   # One by one, because gpui and iced do not build together.
   apps:
     runs-on: ubuntu-latest

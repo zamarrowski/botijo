@@ -377,6 +377,7 @@ test('Should open the matching code sample from each logo', () => {
     'Svelte',
     'Solid',
     'Preact',
+    'Rust',
   ])
 
   for (const [index, link] of links.entries()) {

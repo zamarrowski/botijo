@@ -113,6 +113,35 @@ ada.play('hop')</code></pre>
         <a href="../#states">state</a> lasts until you change it. A gesture such
         as <code>hop</code> plays once.
       </p>
+      <h2 id="rust">Use it in Rust</h2>
+      <p>
+        Terminals and native apps can have the same avatars. There is a crate
+        for each library: <code>botijo-ratatui</code>, <code>botijo-gpui</code>,
+        <code>botijo-egui</code> and <code>botijo-iced</code>. For anything
+        else, the <code>botijo</code> crate paints the pixels.
+      </p>
+      <pre
+        tabindex="0"
+        role="region"
+        aria-labelledby="rust"
+      ><code>use botijo::{Options, Portrait, State};
+
+let ada = Options::new("ada").state(State::Thinking);
+let mut portrait = Portrait::new(ada);
+
+// On each frame:
+portrait.advance(1.0 / 60.0);
+
+if let Some(picture) = portrait.paint(192) {
+    // It has changed. Show its pixels.
+}</code></pre>
+      <p>
+        To see one in your shell, run <code>cargo install botijo-cli</code> and
+        then <code>botijo ada</code>. Each crate has
+        <a href="https://github.com/zamarrowski/botijo/tree/main/rust"
+          >a guide with examples</a
+        >.
+      </p>
       <h2 id="appearance">Make it yours</h2>
       <p>
         Use <code>shape</code>, <code>color</code>, <code>eyes</code> and

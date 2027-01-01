@@ -36,6 +36,20 @@ test('Should confirm a copied install command and make room again', async () => 
   act(() => root.unmount())
 })
 
+test('Should get the crate instead of the package in Rust', () => {
+  const host = document.createElement('div')
+  const root = createRoot(host)
+
+  act(() => root.render(<Install framework="Rust" />))
+
+  const { textContent, ariaLabel } = host.querySelector('button')!
+
+  expect(textContent).toContain('cargo add botijo')
+  expect(textContent).toContain('Copy cargo command')
+  expect(ariaLabel).toBe('Copy cargo command, cargo add botijo')
+  act(() => root.unmount())
+})
+
 test('Should leave focus on the button when copying over plain HTTP', async () => {
   const trigger = document.createElement('button')
   document.body.append(trigger)

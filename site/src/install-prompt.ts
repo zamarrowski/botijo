@@ -7,6 +7,9 @@ const usage = (framework: string): string => {
   if (framework === 'JavaScript') {
     return 'For plain JavaScript, import { mountBotijo } from "botijo". Call mountBotijo(host, { name, size: 64 }) and destroy the instance when the host is removed.'
   }
+  if (framework === 'Rust') {
+    return 'For a Rust app, add the crate for the library that draws its interface: botijo-ratatui, botijo-gpui, botijo-egui or botijo-iced. Follow the example in its README. For any other interface, add botijo and show the pixels that Portrait::paint returns.'
+  }
 
   const path = `botijo/${framework.toLowerCase()}`
   const props =

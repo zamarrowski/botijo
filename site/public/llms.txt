@@ -1,6 +1,6 @@
 # botijo
 
-> botijo is an MIT-licensed JavaScript library for SVG characters. A name picks a shape, colours and two eyes. Changing the state lets the same character show what a person or an agent is doing.
+> botijo is an MIT-licensed library for SVG characters, in JavaScript and in Rust. A name picks a shape, colours and two eyes. Changing the state lets the same character show what a person or an agent is doing.
 
 ## When to use this
 
@@ -8,18 +8,20 @@
 - For a chat assistant, map the app’s existing status to a state such as `thinking`, `speaking` or `idle`. Keep the status readable in text.
 - Pin a notification with `badge="dot"` and `badgeCorner="top-right"`. For a logo, pass a contour or radii to `defineShape`. Call `poseOf` for plain geometry and colours outside the browser.
 - For a static site or README, save the SVG returned by `renderBotijo` for a still pose or `recordBotijo` for a loop. To generate images from URL parameters, use `serveBotijo` from `botijo/server` on your own server.
+- For a terminal or a native app in Rust, add `botijo-ratatui`, `botijo-gpui`, `botijo-egui` or `botijo-iced`. For any other interface, `Portrait` in the `botijo` crate paints the pixels.
 
 ## Integration
 
-- [Quick start](https://zamarrowski.github.io/botijo/index.md) covers React, plain JavaScript and SVG files.
+- [Quick start](https://zamarrowski.github.io/botijo/index.md) covers React, plain JavaScript, Rust and SVG files.
 - [Installation prompt](https://zamarrowski.github.io/botijo/install.md) gives a coding assistant a short task for adding one avatar to an existing app.
 - [Browser tools](https://zamarrowski.github.io/botijo/docs/#agents) on the homepage let compatible agents call `get_botijo_install_prompt` or `preview_botijo` without changing the page.
+- [Rust crates](https://github.com/zamarrowski/botijo/tree/main/rust) each have a guide with examples.
 - [API guide](https://zamarrowski.github.io/botijo/docs/) helps you choose the right entry point for your project.
 - [Full README](https://zamarrowski.github.io/botijo/llms-full.txt) includes framework examples, options, custom motion, audio and server routes.
 
 ## Interactive examples
 
-- [Get started](https://zamarrowski.github.io/botijo/#start) with React, Vue, Svelte, Solid, Preact or plain JavaScript.
+- [Get started](https://zamarrowski.github.io/botijo/#start) with React, Vue, Svelte, Solid, Preact, Rust or plain JavaScript.
 - [Examples](https://zamarrowski.github.io/botijo/#uses) show a chat assistant, a team meeting and a file transfer.
 - [Playground](https://zamarrowski.github.io/botijo/#make) lets you change the look and motion, copy code or save an SVG.
 - [Share a preview](https://zamarrowski.github.io/botijo/#url) or get the code for an image route.
