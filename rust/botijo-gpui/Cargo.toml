@@ -32,6 +32,11 @@ gpui = { version = "0.2.2", default-features = false, features = [
     "x11",
 ] }
 
+# Only gpui 0.3 does what it is about, and its windows for tests have to be asked for.
+[[test]]
+name = "pointer"
+required-features = ["gpui-0-3/test-support"]
+
 [[example]]
 name = "gpui-agents"
 required-features = ["gpui-0-2"]

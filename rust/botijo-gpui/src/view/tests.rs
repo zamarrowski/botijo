@@ -1,6 +1,6 @@
 use std::{
     cell::{Cell, RefCell},
-    rc::Rc,
+    rc::{Rc, Weak},
     thread,
     time::Duration,
 };
@@ -54,11 +54,30 @@ fn live(view: &Entity<BotijoView>, cx: &mut VisualTestContext, frames: usize) {
     for _ in 0..frames {
         cx.executor().advance_clock(FRAME);
         view.update_in(cx, |view, window, cx| {
-            if view.waiting.is_some() {
-                view.live(window, cx);
+            if let Some(turn) = view.turn.upgrade().filter(|_| view.has_turn(window)) {
+                view.live(&turn, window, cx);
             }
         });
     }
+}
+
+/// The same, but others take all the time there is.
+fn starve(view: &Entity<BotijoView>, cx: &mut VisualTestContext, frames: usize) {
+    for _ in 0..frames {
+        cx.executor().advance_clock(FRAME);
+        view.update_in(cx, |view, window, cx| {
+            view.stage.has_time(cx);
+            view.stage.charge(|| thread::sleep(Duration::from_millis(5)));
+
+            let turn = view.turn.upgrade().expect("a turn");
+
+            view.live(&turn, window, cx);
+        });
+    }
+}
+
+fn is_waiting(view: &Entity<BotijoView>, cx: &mut VisualTestContext) -> bool {
+    view.read_with(cx, |view, _| view.turn.strong_count() > 0)
 }
 
 /// The bots that come to life from now on.
@@ -75,6 +94,15 @@ fn births(cx: &mut TestAppContext) -> Rc<RefCell<Vec<Entity<BotijoView>>>> {
 
 fn pose(view: &Entity<BotijoView>, cx: &mut VisualTestContext) -> Pose {
     view.read_with(cx, |view, _| *view.bot().drawing().pose())
+}
+
+/// Whether what it shows is what it is.
+fn is_up_to_date(view: &Entity<BotijoView>, cx: &mut VisualTestContext) -> bool {
+    view.update(cx, |view, _| {
+        let side = view.place.expect("a place").side();
+
+        view.portrait.paint(side).is_none()
+    })
 }
 
 fn at(x: f32, y: f32) -> Point<Pixels> {
@@ -104,6 +132,18 @@ fn should_fill_the_box_that_a_style_gives_it(cx: &mut TestAppContext) {
 
     // The windows of tests have two pixels for each one.
     assert_eq!(side, Some(64));
+}
+
+#[gpui::test]
+fn should_take_its_new_size_while_it_holds_still(cx: &mut TestAppContext) {
+    // It is awake, but nothing in it ever moves.
+    let offline = Options::new("ada").state(State::Offline);
+    let (view, cx) = alone(cx, offline.clone());
+
+    view.update(cx, |view, cx| view.set_options(offline.size(128.0), cx));
+    live(&view, cx, 2);
+
+    assert_eq!(view.read_with(cx, |view, _| view.place.map(|place| place.side())), Some(256));
 }
 
 #[gpui::test]
@@ -139,6 +179,30 @@ fn should_follow_the_pointer_wherever_it_is(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn should_look_where_it_is_told_while_it_holds_still(cx: &mut TestAppContext) {
+    let (view, cx) = alone(cx, Options::new("ada").state(State::Offline));
+
+    view.update(cx, |view, cx| view.look_at(at(600.0, 32.0), cx));
+    live(&view, cx, 60);
+
+    assert!(pose(&view, cx).yaw > 0.2, "{}", pose(&view, cx).yaw);
+}
+
+#[gpui::test]
+fn should_feel_the_pointer_once_it_is_interactive(cx: &mut TestAppContext) {
+    let offline = Options::new("ada").state(State::Offline);
+    let (view, cx) = alone(cx, offline.clone());
+    let before = pose(&view, cx).grow;
+
+    view.update(cx, |view, cx| view.set_options(offline.interactive(true), cx));
+    live(&view, cx, 2);
+    cx.simulate_mouse_move(at(32.0, 32.0), None, NO_KEYS);
+    live(&view, cx, 60);
+
+    assert!(pose(&view, cx).grow > before + 0.05);
+}
+
+#[gpui::test]
 fn should_give_way_when_it_is_pressed_and_hop_when_it_is_let_go(cx: &mut TestAppContext) {
     let (view, cx) = alone(cx, Options::new("ada").interactive(true));
     let middle = at(32.0, 32.0);
@@ -155,6 +219,25 @@ fn should_give_way_when_it_is_pressed_and_hop_when_it_is_let_go(cx: &mut TestApp
     cx.simulate_mouse_up(middle, MouseButton::Left, NO_KEYS);
     live(&view, cx, 15);
     assert!(pose(&view, cx).y < -1.0);
+}
+
+#[gpui::test]
+fn should_get_its_shape_back_when_it_stops_being_interactive(cx: &mut TestAppContext) {
+    let offline = Options::new("ada").state(State::Offline);
+    let (view, cx) = alone(cx, offline.clone().interactive(true));
+    let drawing = |cx: &mut VisualTestContext| view.read_with(cx, |view, _| view.bot().drawing());
+    let before = drawing(cx);
+
+    cx.simulate_mouse_move(at(50.0, 32.0), None, NO_KEYS);
+    cx.simulate_mouse_down(at(50.0, 32.0), MouseButton::Left, NO_KEYS);
+    live(&view, cx, 60);
+    assert!(drawing(cx).drift(&before) > 1.0);
+
+    // From now on it does not hear of the pointer.
+    view.update(cx, |view, cx| view.set_options(offline, cx));
+    cx.simulate_mouse_up(at(50.0, 32.0), MouseButton::Left, NO_KEYS);
+    live(&view, cx, 120);
+    assert!(drawing(cx).drift(&before) < 0.2, "{}", drawing(cx).drift(&before));
 }
 
 #[gpui::test]
@@ -201,15 +284,51 @@ fn should_ask_for_nothing_when_it_has_nothing_to_do(cx: &mut TestAppContext) {
     for animate in [Animate::Never, Animate::Hover] {
         let (view, cx) = alone(cx, Options::new("ada").animate(animate));
 
-        assert!(view.read_with(cx, |view, _| view.waiting.is_none() && view.print.is_some()));
+        assert!(!is_waiting(&view, cx));
+        assert!(view.read_with(cx, |view, _| view.print.is_some()));
 
         view.update(cx, |view, cx| view.play(Gesture::Nod, cx));
         cx.run_until_parked();
-        assert_eq!(view.read_with(cx, |view, _| view.waiting.is_some()), animate == Animate::Hover);
+        assert_eq!(is_waiting(&view, cx), animate == Animate::Hover);
 
         live(&view, cx, 600);
-        assert!(view.read_with(cx, |view, _| view.waiting.is_none()));
+        assert!(!is_waiting(&view, cx));
     }
+}
+
+#[gpui::test]
+fn should_rest_as_it_is_when_the_window_is_drawn_again(cx: &mut TestAppContext) {
+    let (view, cx) = alone(cx, Options::new("ada").state(State::Dizzy).animate(Animate::Hover));
+    let print = |cx: &mut VisualTestContext| view.read_with(cx, |view, _| view.print.clone());
+
+    cx.simulate_mouse_move(at(32.0, 32.0), None, NO_KEYS);
+    live(&view, cx, 77);
+    cx.simulate_mouse_move(at(300.0, 300.0), None, NO_KEYS);
+    live(&view, cx, 600);
+
+    let last = print(cx).expect("a picture");
+
+    cx.update(|window, _| window.refresh());
+    assert!(print(cx).is_some_and(|print| Rc::ptr_eq(&print, &last)));
+}
+
+#[gpui::test]
+fn should_only_draw_the_window_again_for_other_options(cx: &mut TestAppContext) {
+    let view = cx.update(|cx| cx.new(|cx| BotijoView::new("ada", cx)));
+    let draws = Rc::new(Cell::new(0));
+    let (shown, count) = (view.clone(), Rc::clone(&draws));
+    let (_, cx) = room(cx, move |_, _| {
+        count.set(count.get() + 1);
+        div().child(shown.clone())
+    });
+
+    draws.set(0);
+
+    for state in [State::Idle, State::Happy, State::Happy] {
+        view.update(cx, |view, cx| view.set_options(Options::new("ada").state(state), cx));
+    }
+
+    assert_eq!(draws.get(), 1);
 }
 
 #[gpui::test]
@@ -220,17 +339,17 @@ fn should_stop_when_nobody_shows_it(cx: &mut TestAppContext) {
     let (room, cx) = room(cx, move |_, _| div().children(told.get().then(|| shown.clone())));
 
     live(&view, cx, 30);
-    assert!(view.read_with(cx, |view, _| view.waiting.is_some()));
+    assert!(is_waiting(&view, cx));
 
     is_shown.set(false);
     room.update(cx, |_, cx| cx.notify());
     live(&view, cx, 30);
-    assert!(view.read_with(cx, |view, _| view.waiting.is_none()));
+    assert!(!is_waiting(&view, cx));
 
     is_shown.set(true);
     room.update(cx, |_, cx| cx.notify());
     cx.run_until_parked();
-    assert!(view.read_with(cx, |view, _| view.waiting.is_some()));
+    assert!(is_waiting(&view, cx));
 }
 
 #[gpui::test]
@@ -255,28 +374,104 @@ fn should_go_on_from_where_it_was_when_it_comes_back(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn should_go_on_from_where_it_was_when_its_window_was_hidden(cx: &mut TestAppContext) {
+    let (view, cx) = alone(cx, "ada");
+
+    view.update(cx, |view, cx| view.set_state(State::Happy, cx));
+    live(&view, cx, 2);
+    // Until it is seen again, a window gives no frames.
+    cx.executor().advance_clock(Duration::from_secs(10));
+    live(&view, cx, 1);
+
+    assert!((0.05..0.6).contains(&pose(&view, cx).arc), "{}", pose(&view, cx).arc);
+}
+
+#[gpui::test]
+fn should_keep_up_with_time_in_a_window_that_is_always_slow(cx: &mut TestAppContext) {
+    let (view, cx) = alone(cx, "ada");
+
+    view.update(cx, |view, cx| view.set_state(State::Happy, cx));
+
+    for _ in 0..3 {
+        cx.executor().advance_clock(Duration::from_secs(2));
+        live(&view, cx, 1);
+    }
+
+    assert!(pose(&view, cx).arc > 0.5, "{}", pose(&view, cx).arc);
+}
+
+#[gpui::test]
+fn should_go_on_from_where_it_was_when_its_window_closes(cx: &mut TestAppContext) {
+    let (view, cx) = alone(cx, "ada");
+
+    view.update(cx, |view, cx| view.set_state(State::Happy, cx));
+    live(&view, cx, 2);
+    cx.update(|window, _| window.remove_window());
+    cx.executor().advance_clock(Duration::from_secs(10));
+
+    let shown = view.clone();
+    let (_, cx) = room(cx, move |_, _| div().child(shown.clone()));
+
+    live(&view, cx, 1);
+    assert!((0.05..0.6).contains(&pose(&view, cx).arc), "{}", pose(&view, cx).arc);
+}
+
+#[gpui::test]
+fn should_ask_again_for_a_frame_that_was_lost(cx: &mut TestAppContext) {
+    let (view, cx) = alone(cx, "ada");
+
+    // gpui drops what there was to do in a frame if the app is busy when it comes.
+    view.update(cx, |view, _| view.turn = Weak::new());
+    view.update(cx, |view, cx| view.set_state(State::Happy, cx));
+    live(&view, cx, 30);
+
+    assert!(pose(&view, cx).arc > 0.5, "{}", pose(&view, cx).arc);
+}
+
+#[gpui::test]
+fn should_still_listen_to_the_app_when_its_window_closes(cx: &mut TestAppContext) {
+    let speaking = Options::new("ada").state(State::Speaking);
+    let (view, cx) = alone(cx, speaking.clone());
+
+    // That window never gives it the frame that it was waiting for.
+    cx.update(|window, _| window.remove_window());
+    view.update(cx, |view, cx| view.set_options(speaking.animate(Animate::Never), cx));
+
+    let shown = view.clone();
+    let (_, cx) = room(cx, move |_, _| div().child(shown.clone()));
+
+    view.update(cx, |view, cx| view.set_level(1.0, cx));
+    live(&view, cx, 2);
+    assert!(is_up_to_date(&view, cx));
+}
+
+#[gpui::test]
 fn should_keep_up_with_time_when_it_waits_for_its_turn(cx: &mut TestAppContext) {
     let [late, prompt] = [30, 0].map(|frames| {
         let (view, cx) = alone(cx, "ada");
 
         view.update(cx, |view, cx| view.set_state(State::Happy, cx));
 
-        for _ in 0..frames {
-            cx.executor().advance_clock(FRAME);
-            view.update_in(cx, |view, window, cx| {
-                // Others take all the time there is.
-                view.stage.has_time(cx);
-                view.stage.charge(|| thread::sleep(Duration::from_millis(5)));
-                view.live(window, cx);
-            });
-        }
-
+        starve(&view, cx, frames);
         live(&view, cx, 31 - frames);
         pose(&view, cx)
     });
 
     assert!(prompt.arc > 0.5);
     assert!((late.arc - prompt.arc).abs() < 0.05);
+}
+
+#[gpui::test]
+fn should_show_what_it_is_told_when_there_is_no_time_for_it(cx: &mut TestAppContext) {
+    let speaking = Options::new("ada").state(State::Speaking);
+    let (view, cx) = alone(cx, speaking.clone());
+
+    // It was waiting for a frame, and now it has nothing to do in it.
+    view.update(cx, |view, cx| view.set_options(speaking.animate(Animate::Never), cx));
+    view.update(cx, |view, cx| view.set_level(1.0, cx));
+    starve(&view, cx, 1);
+
+    assert!(is_up_to_date(&view, cx));
 }
 
 #[gpui::test]

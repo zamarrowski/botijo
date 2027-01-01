@@ -106,6 +106,13 @@ struct Message {
     said: usize,
 }
 
+impl Message {
+    /// Whether it is still being said.
+    fn goes_on(&self) -> bool {
+        self.said < self.text.len()
+    }
+}
+
 struct Crew {
     agents: Vec<Agent>,
     messages: Vec<Message>,
@@ -151,7 +158,7 @@ impl Crew {
     fn go_on(&mut self, cx: &mut Context<Self>) -> Duration {
         cx.notify();
 
-        if self.messages.last().is_some_and(|message| message.said < message.text.len()) {
+        if self.messages.last().is_some_and(Message::goes_on) {
             return self.talk(cx);
         }
 
@@ -192,9 +199,12 @@ impl Crew {
         let (state, level) =
             if is_over { (message.state, None) } else { (State::Speaking, Some(level)) };
 
-        self.face.update(cx, |face, cx| {
-            face.set_options(face.options().clone().state(state).level(level), cx);
-        });
+        // You may have called somebody else on stage.
+        if message.who == Some(self.lead) {
+            self.face.update(cx, |face, cx| {
+                face.set_options(face.options().clone().state(state).level(level), cx);
+            });
+        }
 
         if is_over { STEP } else { LETTER }
     }
@@ -213,8 +223,13 @@ impl Crew {
         self.scroll.scroll_to_bottom();
     }
 
+    /// Calls somebody on stage. Whoever is talking goes on with it there.
     fn show(&mut self, who: usize, cx: &mut Context<Self>) {
-        let look = on_stage(who, self.agents[who].state);
+        let mut look = on_stage(who, self.agents[who].state);
+
+        if self.messages.last().is_some_and(|last| last.who == Some(who) && last.goes_on()) {
+            look = look.state(State::Speaking);
+        }
 
         self.lead = who;
         self.face.update(cx, |face, cx| face.set_options(look, cx));
@@ -340,7 +355,7 @@ fn on_stage(who: usize, state: State) -> Options {
 /// face that it had, and only moves under the pointer.
 fn theirs(who: usize, message: &Message, theme: &Theme) -> Div {
     let bot = Options::new(CREW[who].0).size(36.0);
-    let bot = if message.said < message.text.len() {
+    let bot = if message.goes_on() {
         bot.state(State::Speaking)
     } else {
         bot.state(message.state).animate(Animate::Hover)

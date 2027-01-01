@@ -1,6 +1,6 @@
 use std::{
-    mem,
-    rc::Rc,
+    mem, ptr,
+    rc::{Rc, Weak},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -19,6 +19,18 @@ pub(crate) const MARGIN: f64 = 0.3;
 /// A bot with no frame on its way for longer than this was not on the screen. It
 /// goes on from where it was, so nobody sees it leap.
 const ABSENCE: Duration = Duration::from_millis(100);
+
+/// A bot whose frame takes longer than this was not there either, since windows
+/// give none while they are hidden. If the next one does too, they are only slow.
+const LATE: Duration = Duration::from_secs(1);
+
+/// A frame that a window owes to a bot. What the bot is going to do in it holds
+/// this, and gpui drops both if the window closes, or if the app is busy when the
+/// frame comes.
+struct Turn {
+    window: WindowId,
+    since: Instant,
+}
 
 /// What the pointer does.
 #[derive(Clone, Copy, Debug)]
@@ -72,10 +84,16 @@ pub struct BotijoView {
     pointer: Option<Point<Pixels>>,
     /// The last place of the pointer that it knows of.
     known: Option<Point<Pixels>>,
+    /// Whether there is something between it and the pointer.
+    is_covered: bool,
     /// What it has been told to look at in the window.
     target: Option<Point<Pixels>>,
-    /// The window that owes it a frame.
-    waiting: Option<WindowId>,
+    /// Where the bot believes that it is.
+    goal: Option<[f64; 2]>,
+    /// The frame that it waits for.
+    turn: Weak<Turn>,
+    /// Whether the last frame came late.
+    was_late: bool,
     /// When it last moved, while it does.
     moved: Option<Instant>,
 }
@@ -96,8 +114,11 @@ impl BotijoView {
             place: None,
             pointer: None,
             known: None,
+            is_covered: false,
             target: None,
-            waiting: None,
+            goal: None,
+            turn: Weak::new(),
+            was_late: false,
             moved: None,
         }
     }
@@ -118,7 +139,8 @@ impl BotijoView {
 
         if options != *self.options() {
             self.portrait.bot_mut().update(options);
-            self.rouse(cx);
+            // Its size and what it listens to only change in a new frame.
+            cx.notify();
         }
     }
 
@@ -141,6 +163,7 @@ impl BotijoView {
 
         if target != self.target {
             self.target = target;
+            self.aim();
             self.rouse(cx);
         }
     }
@@ -152,11 +175,16 @@ impl BotijoView {
         self.rouse(cx);
     }
 
-    /// Asks to be painted, unless it is going to be anyway.
+    /// Asks to be painted, unless it moves and is going to be anyway.
     fn rouse(&self, cx: &mut Context<Self>) {
-        if self.waiting.is_none() {
+        if self.turn.strong_count() == 0 || !self.bot().is_awake() {
             cx.notify();
         }
+    }
+
+    /// Whether that window is going to give it a frame.
+    fn has_turn(&self, window: &Window) -> bool {
+        self.turn.upgrade().is_some_and(|turn| turn.window == window.window_handle().window_id())
     }
 
     /// Whether it cares about the pointer.
@@ -182,7 +210,7 @@ impl BotijoView {
     ) -> Option<Rc<Print>> {
         let now = cx.background_executor().now();
 
-        if self.waiting.is_none() && self.moved.is_some_and(|moved| now - moved > ABSENCE) {
+        if !self.has_turn(window) && self.moved.is_some_and(|moved| now - moved > ABSENCE) {
             self.moved = Some(now);
         }
 
@@ -190,6 +218,7 @@ impl BotijoView {
         self.catch_up(window);
         self.portrait.set_text_color(rgb_of(window.text_style().color));
         self.look_around(hitbox, window);
+        self.aim();
 
         if !self.paint(window) {
             let print = match &self.print {
@@ -247,22 +276,52 @@ impl BotijoView {
         if self.known.replace(point) != Some(point) {
             self.pointer = window.is_window_hovered().then_some(point);
         }
+
+        // From gpui 0.3 on, the pointer stays where a finger was. Bots only hear of
+        // its taps, which are over by now.
+        #[cfg(not(feature = "gpui-0-2"))]
+        if window.last_input_was_touch() {
+            self.pointer = None;
+        }
     }
 
-    /// Tells the bot where things are from where it stands. The pointer is gone
-    /// for it if there is something in between.
+    /// Tells the bot where the pointer is from where it stands. It is gone for it
+    /// if there is something in between, and also if it does not listen, since it
+    /// would not hear that it lets go.
     fn look_around(&mut self, hitbox: &Hitbox, window: &Window) {
-        let Some(place) = self.place else { return };
-        let size = self.options().size;
-        let locate = |point: Point<Pixels>| place.locate(point, size);
-        let is_covered =
-            |point: &Point<Pixels>| hitbox.bounds.contains(point) && !hitbox.is_hovered(window);
-        let pointer = self.pointer.filter(|point| !is_covered(point)).map(locate);
-        let target = self.target.map(locate);
-        let bot = self.portrait.bot_mut();
+        let is_over = self.pointer.is_some_and(|point| hitbox.bounds.contains(&point));
+        let is_hovered = hitbox.is_hovered(window);
+        // From gpui 0.3 on, nothing is hovered from when people type until the
+        // pointer moves. It still says what would scroll, which may be under
+        // something that lets it scroll, but then it was covered before.
+        #[cfg(not(feature = "gpui-0-2"))]
+        let is_hovered = is_hovered
+            || window.last_input_was_keyboard()
+                && hitbox.should_handle_scroll(window)
+                && !self.is_covered;
 
-        bot.set_pointer(pointer);
-        bot.look_at(target);
+        self.is_covered = is_over && !is_hovered;
+
+        let pointer = self.pointer.filter(|_| self.listens() && !self.is_covered);
+        let pointer = pointer.and_then(|point| self.locate(point));
+
+        self.portrait.bot_mut().set_pointer(pointer);
+    }
+
+    /// Points the bot at what it has to look at from where it stands. It is only
+    /// told when that changes, because at rest it leaps to its still drawing.
+    fn aim(&mut self) {
+        let goal = self.target.and_then(|point| self.locate(point));
+
+        if goal != self.goal {
+            self.goal = goal;
+            self.portrait.bot_mut().look_at(goal);
+        }
+    }
+
+    /// Where a point of the window is for the bot, once it is somewhere.
+    fn locate(&self, point: Point<Pixels>) -> Option<[f64; 2]> {
+        self.place.map(|place| place.locate(point, self.options().size))
     }
 
     /// Paints it again if there is something new to see. Returns whether there
@@ -278,26 +337,40 @@ impl BotijoView {
 
     /// Asks the window for another frame, if the bot has something to do.
     fn wait(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let id = window.window_handle().window_id();
-
-        if !self.bot().is_awake() || self.waiting == Some(id) {
+        if !self.bot().is_awake() || self.has_turn(window) {
             return;
         }
 
         let view = cx.weak_entity();
+        let now = cx.background_executor().now();
+        let turn = Rc::new(Turn { window: window.window_handle().window_id(), since: now });
 
-        self.waiting = Some(id);
-        self.moved.get_or_insert_with(|| cx.background_executor().now());
+        self.turn = Rc::downgrade(&turn);
+        self.moved.get_or_insert(now);
         window.on_next_frame(move |window, cx| {
             // It may be gone by then.
-            let _ = view.update(cx, |view, cx| view.live(window, cx));
+            let _ = view.update(cx, |view, cx| view.live(&turn, window, cx));
         });
     }
 
     /// Lives through the time since the last frame, or since its last turn if it
     /// had to wait for the others.
-    fn live(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.waiting = None;
+    fn live(&mut self, turn: &Turn, window: &mut Window, cx: &mut Context<Self>) {
+        // It may wait for another window by now.
+        if !ptr::eq(self.turn.as_ptr(), turn) {
+            return;
+        }
+
+        let now = cx.background_executor().now();
+        let is_late = now - turn.since > LATE;
+
+        self.turn = Weak::new();
+
+        if is_late && !self.was_late {
+            self.moved = Some(now);
+        }
+
+        self.was_late = is_late;
 
         if !self.stage.has_time(cx) {
             self.wait(window, cx);
@@ -305,7 +378,6 @@ impl BotijoView {
             return;
         }
 
-        let now = cx.background_executor().now();
         let seconds = self.moved.replace(now).map_or(0.0, |last| (now - last).as_secs_f64());
 
         if !self.portrait.advance(seconds) {

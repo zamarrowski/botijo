@@ -75,9 +75,9 @@ jobs:
           - crate: botijo-window
           - crate: botijo-gpui
           - crate: botijo-gpui
-            features: --no-default-features --features gpui-0-3
+            features: --no-default-features --features gpui-0-3,gpui-0-3/test-support
             # Its docs are for the other one.
-            tests: --lib
+            tests: --lib --test pointer
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

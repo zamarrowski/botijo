@@ -78,9 +78,9 @@ was not there, and a bot that is under something else does not notice the pointe
 ## What it costs
 
 A bot only asks for a frame while it is awake, and the window is only drawn again if it has
-changed enough to be seen. All the bots of an app share 4 ms of each frame: in a crowd, the
-ones that do not fit go first in the next one. `Plush`, `Crochet` and `Fuzz` take from two to
-five times more than the other finishes, so keep them for a few.
+changed enough to be seen or has other options. All the bots of an app share 4 ms of each
+frame: in a crowd, the ones that do not fit go first in the next one. `Plush`, `Crochet` and
+`Fuzz` take from two to five times more than the other finishes, so keep them for a few.
 
 Where many of them are together, as in a long chat, let them rest. With `Animate::Hover`
 they move under the pointer and when something changes, and with `Animate::Never` they hold
