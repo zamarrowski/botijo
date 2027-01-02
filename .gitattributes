@@ -7,4 +7,4 @@ site/public/favicon.svg linguist-generated
 # tests or shows that version does not count, so the repository is still TypeScript.
 rust/**/tests/** -linguist-detectable
 rust/**/tests.rs -linguist-detectable
-rust/examples/** -linguist-detectable
+rust/**/examples/** -linguist-detectable
