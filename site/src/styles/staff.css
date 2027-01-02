@@ -1,18 +1,31 @@
 .staff {
-  --pass: clamp(148px, 18.6vw, 286px);
-  --drop: calc(var(--ridge) + clamp(64px, 7.6vw, 128px));
+  --pass: min(13.5vw, 194px);
+  --drop: calc(var(--ridge) + var(--pass) * 0.43);
   overflow: clip;
   padding-block: 0 clamp(36px, 4vw, 64px);
 }
 
+.staff h2 {
+  font-size: clamp(42px, 5.1vw, 74px);
+}
+
 .staff h2 + p {
   color: inherit;
+  text-wrap: balance;
+}
+
+.staff a {
+  white-space: nowrap;
+}
+
+.staff a:hover {
+  text-decoration-thickness: 2px;
 }
 
 .hall {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: clamp(28px, 5vw, 96px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: min(4vw, 56px);
   align-items: center;
 }
 
@@ -22,21 +35,22 @@
 
 .hall > ul {
   isolation: isolate;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, var(--pass));
+  align-items: start;
   justify-content: center;
-  gap: clamp(20px, 3.6vw, 60px);
+  gap: min(1.6vw, 23px);
 }
 
 .pass {
   position: relative;
-  width: var(--pass);
   padding-top: var(--drop);
   transform-origin: 50% 0;
   will-change: transform;
 }
 
-.pass + .pass {
-  --drop: calc(var(--ridge) + clamp(92px, 10.6vw, 176px));
+.pass:nth-child(even) {
+  --drop: calc(var(--ridge) + var(--pass) * 0.64);
 }
 
 .at-plain-concepts {
@@ -47,6 +61,16 @@
 .at-reveni {
   --strap: light-dark(#17603a, #3fa86c);
   --wall: light-dark(#dcf5dc, #15381f);
+}
+
+.at-native-code {
+  --strap: #e96220;
+  --wall: light-dark(#ffe4d0, #522d20);
+}
+
+.at-cornercase {
+  --strap: #005fff;
+  --wall: light-dark(#fff0c8, #493715);
 }
 
 .card {
@@ -113,9 +137,9 @@
 
 .employer {
   width: 50%;
+  height: calc(var(--pass) * 0.16);
 }
 
-/* Plain Concepts keeps its blue. The rest is one ink on light and another on dark. */
 .plain-concepts {
   fill: light-dark(#0d0e0f, #f2f3f7);
 }
@@ -125,8 +149,27 @@
 }
 
 .reveni {
-  margin-block: calc(var(--pass) * 0.029);
   fill: light-dark(#042503, #f0fbee);
+}
+
+.native-code,
+.cornercase {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: auto;
+  white-space: nowrap;
+  font-size: calc(var(--pass) * 0.105);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.cornercase {
+  font-weight: 800;
+}
+
+.employer svg {
+  width: 1.16em;
 }
 
 .photo {
@@ -153,20 +196,68 @@
   stroke-linejoin: round;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1024px) {
+  .staff {
+    --pass: min(21vw, 194px);
+  }
+
   .hall {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 
   .hall > ul {
-    justify-content: space-evenly;
-    gap: 14px;
+    gap: min(2.5vw, 24px);
   }
 
   /* The passes hang from the top. */
   .hall > div {
     order: 1;
     padding-top: 40px;
+    text-align: center;
+  }
+
+  .staff h2 + p {
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .staff {
+    --pass: min(37vw, clamp(120px, 16svh, 158px));
+  }
+
+  .hall > ul {
+    grid-template-columns: repeat(2, var(--pass));
+    gap: 7vw;
+  }
+
+  /* All four still swing from the top, the longer straps behind the first pair. */
+  .pass {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .pass:nth-child(even) {
+    grid-column: 2;
+  }
+
+  .pass:nth-child(n + 3) {
+    z-index: -1;
+    padding-top: calc(var(--drop) + 2 * var(--pass));
+  }
+
+  .pass:nth-child(n + 3) .strap path:nth-child(-n + 2) {
+    transform-origin: 50% 85%;
+    transform: scaleY(2.5);
+  }
+
+  .hall > div {
+    padding-top: 32px;
+  }
+
+  .staff h2 + p {
+    margin-top: 16px;
+    max-width: 20em;
   }
 }

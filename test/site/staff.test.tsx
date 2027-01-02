@@ -97,33 +97,47 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test('Should say who has hired them, with their logos', () => {
+test('Should link to each employer and give them a pass with their logo and a photo', () => {
   render(false)
 
-  const logos = [...host.querySelectorAll('li [role=img]')]
+  const links = [...host.querySelectorAll('p a')]
+  const passes = [...host.querySelectorAll('li')]
 
-  expect(logos.map((logo) => logo.getAttribute('aria-label'))).toEqual([
-    'Plain Concepts',
-    'Reveni',
+  expect(
+    links.map((link) => [link.textContent, link.getAttribute('href')]),
+  ).toEqual([
+    ['Plain Concepts', 'https://www.plainconcepts.com/'],
+    ['Reveni', 'https://www.reveni.com/'],
+    ['Native Code', 'https://nativecode.zeryn.pro/'],
+    ['cornercase', 'https://usecornercase.dev/'],
   ])
-  expect(host.querySelectorAll('li .photo svg')).toHaveLength(2)
+  expect(passes).toHaveLength(links.length)
+  for (const [index, pass] of passes.entries()) {
+    expect(pass.querySelector('[role=img]')?.getAttribute('aria-label')).toBe(
+      links[index]!.textContent,
+    )
+    expect(pass.querySelector('.photo svg')).not.toBeNull()
+  }
 })
 
 test('Should swing when they show up, each to its side, and end up still', () => {
   render(true)
 
-  const [first, second] = [passOf(0), passOf(1)]
+  const passes = [0, 1, 2, 3].map(passOf)
+  const angles = (): number[] => passes.map((pass) => pass.angle())
 
   frames(5)
-  expect([first.angle(), second.angle()]).toEqual([0, 0])
+  expect(angles()).toEqual([0, 0, 0, 0])
 
   arrive()
   frames(10)
-  expect(first.angle()).toBeGreaterThan(0.05)
-  expect(second.angle()).toBeLessThan(-0.05)
+  for (const [index, angle] of angles().entries()) {
+    const direction = index % 2 ? -1 : 1
+    expect(angle * direction).toBeGreaterThan(0.05)
+  }
 
   frames(700)
-  expect([first.angle(), second.angle()]).toEqual([0, 0])
+  expect(angles()).toEqual([0, 0, 0, 0])
 })
 
 test('Should go with the hand that pulls and swing back when it lets go', () => {

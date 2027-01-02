@@ -66,3 +66,42 @@ export const Reveni = (): ReactElement => {
     </svg>
   )
 }
+
+/** The mark from the header of nativecode.zeryn.pro. */
+export const NativeCode = (): ReactElement => {
+  return (
+    <span className="employer native-code" role="img" aria-label="Native Code">
+      <svg viewBox="232 224 576 584" fill="none" aria-hidden="true">
+        <path
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="112"
+          d="M306 642V302M670 642V302M306 302l364 340"
+        />
+        <rect
+          x="604"
+          y="716"
+          width="170"
+          height="62"
+          rx="31"
+          fill="currentColor"
+        />
+      </svg>
+      Native Code
+    </span>
+  )
+}
+
+/** The mark from the header of usecornercase.dev. */
+export const Cornercase = (): ReactElement => {
+  return (
+    <span className="employer cornercase" role="img" aria-label="cornercase">
+      <svg viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+        <path fill="#005fff" d="M3 0h9v3H3zM0 3h3v9H0z" />
+        <path fill="currentColor" d="M6 6h2v5H6z" />
+      </svg>
+      cornercase
+    </span>
+  )
+}
