@@ -2,3 +2,9 @@
 art/** linguist-generated
 site/public/*.png linguist-generated
 site/public/favicon.svg linguist-generated
+
+# The library is TypeScript, and its version in Rust has a little more code. What only
+# tests or shows that version does not count, so the repository is still TypeScript.
+rust/**/tests/** -linguist-detectable
+rust/**/tests.rs -linguist-detectable
+rust/examples/** -linguist-detectable
